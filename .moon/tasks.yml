@@ -1,0 +1,11 @@
+# Workspace-level tasks
+# https://moonrepo.dev/docs/config/tasks
+
+$schema: "./cache/schemas/tasks.json"
+
+tasks:
+  changelog:
+    command: "pnpm -w run changelog"
+    options:
+      runInCI: false
+      runFromWorkspaceRoot: true
