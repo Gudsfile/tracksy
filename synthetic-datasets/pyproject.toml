@@ -5,19 +5,19 @@ description = "Tracksy app test datasets"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "faker==40.54.0",
+    "faker==40.63.0",
     "numpy==2.5.5",
     "openpyxl==3.1.5",
     "pydantic==2.14.4",
     "rich==15.0.0",
-    "typer==0.29.2",
+    "typer==0.29.3",
 ]
 
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
-    "ruff==0.17.5",
-    "ty==0.0.107",
+    "ruff==0.17.6",
+    "ty==0.0.111",
 ]
 
 [tool.uv]
