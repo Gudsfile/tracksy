@@ -5,7 +5,7 @@ description = "Tracksy app test datasets"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "faker==40.63.0",
+    "faker==40.69.0",
     "numpy==2.5.5",
     "openpyxl==3.1.5",
     "pydantic==2.14.4",
