@@ -21,6 +21,7 @@ jobs:
       e2e: ${{ steps.filter.outputs.e2e }}
       e2e_format: ${{ steps.filter.outputs.e2e_format }}
       datasets: ${{ steps.filter.outputs.datasets }}
+      blog: ${{ steps.filter.outputs.blog }}
     steps:
       - name: Detect changed areas
         id: filter
@@ -49,6 +50,7 @@ jobs:
             echo "e2e=$(match '^(app/|e2e/|synthetic-datasets/(.*\.py|pyproject\.toml|uv\.lock|moon\.yml)$|\.moon/toolchains\.yml$|\.github/workflows/(e2e|ci)\.yml$)')"
             echo "e2e_format=$(match '^(e2e/|\.moon/toolchains\.yml$|\.github/workflows/(e2e-format|ci)\.yml$)')"
             echo "datasets=$(match '^(synthetic-datasets/(.*\.py|pyproject\.toml|uv\.lock|moon\.yml)$|\.github/workflows/(datasets-test-synthetic|ci)\.yml$)')"
+            echo "blog=$(match '^(blog/|\.gitmodules$|\.moon/toolchains\.yml$|\.github/workflows/(blog-build|ci)\.yml$)')"
           } | tee -a "$GITHUB_OUTPUT"
 
   app:
@@ -72,10 +74,15 @@ jobs:
     if: needs.changes.outputs.datasets == 'true'
     uses: ./.github/workflows/datasets-test-synthetic.yml
 
+  blog:
+    needs: changes
+    if: needs.changes.outputs.blog == 'true'
+    uses: ./.github/workflows/blog-build.yml
+
   gate:
     name: CI gate
     if: always()
-    needs: [changes, app, e2e, e2e-format, datasets]
+    needs: [changes, app, e2e, e2e-format, datasets, blog]
     runs-on: ubuntu-latest
     steps:
       - name: Report job results
