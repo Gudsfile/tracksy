@@ -60,10 +60,15 @@ jobs:
     if: needs.changes.outputs.e2e_format == 'true'
     uses: ./.github/workflows/e2e-format.yml
 
+  datasets:
+    needs: changes
+    if: needs.changes.outputs.datasets == 'true'
+    uses: ./.github/workflows/datasets-test-synthetic.yml
+
   gate:
     name: CI gate
     if: always()
-    needs: [changes, app, e2e-format]
+    needs: [changes, app, e2e-format, datasets]
     runs-on: ubuntu-latest
     steps:
       - name: Report job results

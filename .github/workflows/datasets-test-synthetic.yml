@@ -7,14 +7,7 @@ on:
       - "synthetic-datasets/**"
       - ".github/workflows/datasets-test-synthetic.yml"
       - ".moon/toolchains.yml"
-  pull_request:
-    branches: ["main"]
-    paths:
-      - "synthetic-datasets/**/*.py"
-      - "synthetic-datasets/pyproject.toml"
-      - "synthetic-datasets/uv.lock"
-      - "synthetic-datasets/moon.yml"
-      - ".github/workflows/datasets-test-synthetic.yml"
+  workflow_call:
 
 permissions:
   contents: read
