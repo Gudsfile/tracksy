@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+      e2e_format: ${{ steps.filter.outputs.e2e_format }}
+      datasets: ${{ steps.filter.outputs.datasets }}
+    steps:
+      - name: Detect changed areas
+        id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+        run: |
+          # The files API lists at most 3000 files: run everything beyond that.
+          if [ "$CHANGED_FILES" -gt 3000 ]; then
+            echo "::warning::$CHANGED_FILES changed files, running all checks"
+            files="*"
+            match() { echo true; }
+          else
+            # Renamed files are matched on both their old and new path.
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
+              --jq '.[] | .filename, (.previous_filename // empty)')
+            match() { if grep -qE "$1" <<< "$files"; then echo true; else echo false; fi; }
+          fi
+
+          echo "Changed files:"
+          echo "$files"
+
+          {
+            echo "app=$(match '^(app/|\.moon/toolchains\.yml$|\.github/workflows/(app-build|ci)\.yml$)')"
+            echo "e2e_format=$(match '^(e2e/|\.moon/toolchains\.yml$|\.github/workflows/(e2e-format|ci)\.yml$)')"
+            echo "datasets=$(match '^(synthetic-datasets/(.*\.py|pyproject\.toml|uv\.lock|moon\.yml)$|\.github/workflows/(datasets-test-synthetic|ci)\.yml$)')"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  gate:
+    name: CI gate
+    if: always()
+    needs: [changes]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report job results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: echo "$NEEDS"
+
+      - name: Fail if a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
