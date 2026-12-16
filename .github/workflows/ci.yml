@@ -18,6 +18,7 @@ jobs:
       pull-requests: read
     outputs:
       app: ${{ steps.filter.outputs.app }}
+      e2e: ${{ steps.filter.outputs.e2e }}
       e2e_format: ${{ steps.filter.outputs.e2e_format }}
       datasets: ${{ steps.filter.outputs.datasets }}
     steps:
@@ -45,6 +46,7 @@ jobs:
 
           {
             echo "app=$(match '^(app/|\.moon/toolchains\.yml$|\.github/workflows/(app-build|ci)\.yml$)')"
+            echo "e2e=$(match '^(app/|e2e/|synthetic-datasets/(.*\.py|pyproject\.toml|uv\.lock|moon\.yml)$|\.moon/toolchains\.yml$|\.github/workflows/(e2e|ci)\.yml$)')"
             echo "e2e_format=$(match '^(e2e/|\.moon/toolchains\.yml$|\.github/workflows/(e2e-format|ci)\.yml$)')"
             echo "datasets=$(match '^(synthetic-datasets/(.*\.py|pyproject\.toml|uv\.lock|moon\.yml)$|\.github/workflows/(datasets-test-synthetic|ci)\.yml$)')"
           } | tee -a "$GITHUB_OUTPUT"
@@ -54,6 +56,11 @@ jobs:
     if: needs.changes.outputs.app == 'true'
     uses: ./.github/workflows/app-build.yml
     secrets: inherit
+
+  e2e:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    uses: ./.github/workflows/e2e.yml
 
   e2e-format:
     needs: changes
@@ -68,7 +75,7 @@ jobs:
   gate:
     name: CI gate
     if: always()
-    needs: [changes, app, e2e-format, datasets]
+    needs: [changes, app, e2e, e2e-format, datasets]
     runs-on: ubuntu-latest
     steps:
       - name: Report job results
