@@ -59,7 +59,7 @@ PRs use the template at [`.github/pull_request_template.md`](.github/pull_reques
 
 Workflows in `.github/workflows/`.
 
-PRs are checked by `ci.yml`, which runs on every PR. Its `changes` job detects the touched areas, the jobs that do not apply are skipped, and the `CI gate` job fails if any other job failed or was cancelled. `CI gate` is the only required check. The preview deployment and its E2E tests (`app-deploy-preview.yml`) still run outside the gate.
+PRs are checked by `ci.yml`, which runs on every PR. Its `changes` job detects the touched areas, the jobs that do not apply are skipped, and the `CI gate` job fails if any other job failed or was cancelled. `CI gate` is the only required check. E2E tests run in the gate against the app built and served in the runner. The preview deployment (`app-deploy-preview.yml`) runs outside the gate and is skipped for fork PRs.
 
 To add a PR check:
 
