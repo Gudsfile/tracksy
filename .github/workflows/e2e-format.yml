@@ -1,11 +1,7 @@
 name: E2E Format Check
 
 on:
-  pull_request:
-    paths:
-      - "e2e/**"
-      - ".github/workflows/e2e-format.yml"
-      - ".moon/toolchains.yml"
+  workflow_call:
 
 permissions:
   contents: read
