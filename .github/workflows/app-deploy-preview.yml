@@ -11,7 +11,6 @@ on:
       - "app/**"
       - ".github/workflows/app-deploy-preview.yml"
       - ".moon/toolchains.yml"
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -29,6 +28,8 @@ defaults:
 jobs:
   deploy-preview:
     name: Deploy App Preview
+    # Fork pull requests get no secrets and a read-only token, so they cannot deploy.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     env:
       PUBLIC_SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
