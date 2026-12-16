@@ -59,6 +59,16 @@ PRs use the template at [`.github/pull_request_template.md`](.github/pull_reques
 
 Workflows in `.github/workflows/`.
 
+PRs are checked by `ci.yml`, which runs on every PR. Its `changes` job detects the touched areas, the jobs that do not apply are skipped, and the `CI gate` job fails if any other job failed or was cancelled. `CI gate` is the only required check. The preview deployment and its E2E tests (`app-deploy-preview.yml`) still run outside the gate.
+
+To add a PR check:
+
+1. Add a pattern for its paths in the `changes` job, exposed as a job output
+2. Add a job conditioned on it with `if: needs.changes.outputs.<name> == 'true'` (reusable workflows use `on: workflow_call`)
+3. Add the job to the `needs` of `gate`
+
+Never make a conditional or path-filtered check required: on PRs where it does not run, its check is never reported and the PR stays blocked.
+
 ## Security
 
 - No server-side data storage — all processing client-side
