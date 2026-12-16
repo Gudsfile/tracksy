@@ -49,10 +49,16 @@ jobs:
             echo "datasets=$(match '^(synthetic-datasets/(.*\.py|pyproject\.toml|uv\.lock|moon\.yml)$|\.github/workflows/(datasets-test-synthetic|ci)\.yml$)')"
           } | tee -a "$GITHUB_OUTPUT"
 
+  app:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    uses: ./.github/workflows/app-build.yml
+    secrets: inherit
+
   gate:
     name: CI gate
     if: always()
-    needs: [changes]
+    needs: [changes, app]
     runs-on: ubuntu-latest
     steps:
       - name: Report job results
