@@ -70,7 +70,7 @@ We use **rebase and merge** as our preferred merge strategy. This approach helps
    git rebase origin/main
    ```
 
-4. **Submit Pull Request**: Create a PR with a clear description of your changes
+4. **Submit Pull Request**: Create a PR with a clear description of your changes. The `CI gate` check must pass before merging: it runs the checks that apply to the files your PR touches
 
 5. **Address Feedback**: Make any requested changes and force-push if needed
 
