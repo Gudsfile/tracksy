@@ -55,6 +55,8 @@ See sub-project AGENTS.md for format/lint/test/typecheck commands.
 
 PRs use the template at [`.github/pull_request_template.md`](.github/pull_request_template.md). Fill all sections. Issues and PRs use labels defined in [`.github/labels.yml`](.github/labels.yml) — apply the relevant ones.
 
+To draft a release, follow [`.agents/skills/release/SKILL.md`](.agents/skills/release/SKILL.md).
+
 ## CI/CD
 
 Workflows in `.github/workflows/`. Steps shared by a PR check and a live deployment are local composite actions in `.github/actions/` (`build-app`, `build-blog`): change them there, not in the workflows. Every job that runs moon starts with `setup-moon`, which installs moon and sets up the toolchains.
