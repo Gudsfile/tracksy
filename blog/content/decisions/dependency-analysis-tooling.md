@@ -1,7 +1,7 @@
 ---
 date: 2026-07-28
 draft: true
-title: Dependenciy Analysis Tooling
+title: Dependency Analysis Tooling
 ---
 
 ## Context and Problem Statement
@@ -56,7 +56,7 @@ Compared to Renovate, Dependabot has a zero-friction GitHub integration and is s
 
 ## More Information
 
-* [Moon documentation](https://knip.dev)
+* [Knip documentation](https://knip.dev)
 * [Knip GitHub repository](https://github.com/webpro-nl/knip)
 * [Dependency Cruiser GitHub repository](https://github.com/sverweij/dependency-cruiser)
 * [Madge GitHub repository](https://github.com/pahen/madge)
