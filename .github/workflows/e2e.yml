@@ -35,13 +35,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Install moon
-        uses: moonrepo/setup-toolchain@v0
-        with:
-          auto-install: false
-
-      - name: Setup toolchains
-        run: moon setup
+      - name: Setup moon
+        uses: ./.github/actions/setup-moon
 
       - name: Install Playwright Browsers
         run: moon run e2e:install-browsers

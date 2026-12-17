@@ -45,9 +45,9 @@ jobs:
           echo "Changed files:"
           echo "$files"
 
-          # The Moon config can break any project: run everything when it changes.
-          if grep -q '^\.moon/' <<< "$files"; then
-            echo "Moon config changed, running all checks"
+          # The Moon config and setup can break any project: run everything when they change.
+          if grep -qE '^(\.moon/|\.github/actions/setup-moon/)' <<< "$files"; then
+            echo "Moon config or setup changed, running all checks"
             match() { echo true; }
           fi
 

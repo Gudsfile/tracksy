@@ -1,0 +1,16 @@
+name: Setup Moon
+description: >-
+  Install proto and moon, restore the toolchain cache and set up the toolchains with moon setup.
+  Shared by every job that runs moon; run it after the checkout.
+
+runs:
+  using: composite
+  steps:
+    - name: Install moon
+      uses: moonrepo/setup-toolchain@v0
+      with:
+        auto-install: false
+
+    - name: Setup toolchains
+      shell: bash
+      run: moon setup

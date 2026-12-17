@@ -10,6 +10,7 @@ on:
     paths:
       - "app/**"
       - ".github/workflows/app-deploy-preview.yml"
+      - ".github/actions/setup-moon/**"
       - ".moon/toolchains.yml"
 
 permissions:
@@ -41,15 +42,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Install moon
+      - name: Setup moon
         if: github.event.action != 'closed'
-        uses: moonrepo/setup-toolchain@v0
-        with:
-          auto-install: false
-
-      - name: Setup toolchains
-        if: github.event.action != 'closed'
-        run: moon setup
+        uses: ./.github/actions/setup-moon
 
       - name: Build project
         if: github.event.action != 'closed' # We don't need the build if we know the preview will be removed
