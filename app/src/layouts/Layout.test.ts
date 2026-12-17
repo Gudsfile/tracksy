@@ -29,14 +29,17 @@ it('renders the slot content', async () => {
     expect(result).toContain('<div id="test-content">Main Content</div>')
 })
 
-it('includes the theme initialization script', async () => {
+it('inlines the theme initialization script', async () => {
     const container = await AstroContainer.create()
     const result = await container.renderToString(Layout, {
         props: { title: 'Test Title' },
     })
 
-    // BASE_URL is empty in test environment, resulting in //src/scripts/...
-    expect(result).toContain('src="//src/scripts/theme-init.js"')
+    const head = result.slice(0, result.indexOf('</head>'))
+    // Inlined rather than loaded from a URL, which the build may not serve
+    expect(head).not.toMatch(/<script[^>]*\ssrc=/)
+    expect(head).toContain('const storageKey = "tracksy-theme"')
+    expect(head).toContain('document.documentElement.classList.toggle(')
 })
 
 it('renders the build version when PUBLIC_BUILD_VERSION is set', async () => {

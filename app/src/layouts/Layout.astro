@@ -6,6 +6,12 @@ interface Props {
 const { title } = Astro.props
 const buildVersion = import.meta.env.PUBLIC_BUILD_VERSION
 
+import {
+    DARK_CLASS,
+    MEDIA_QUERY,
+    THEME_STORAGE_KEY,
+    THEMES,
+} from '../hooks/theme.constants'
 import '../styles/global.css'
 ---
 
@@ -26,11 +32,32 @@ import '../styles/global.css'
         <meta name="generator" content={Astro.generator} />
         {buildVersion && <meta name="build-version" content={buildVersion} />}
         <title>{title}</title>
-        <!-- Small theme initialization script to prevent flash -->
+        <!-- Applies the stored or system theme before the first paint, to prevent a flash -->
         <script
             is:inline
-            src={`${import.meta.env.BASE_URL}/src/scripts/theme-init.js`}
-        ></script>
+            define:vars={{
+                storageKey: THEME_STORAGE_KEY,
+                themes: THEMES,
+                darkClass: DARK_CLASS,
+                mediaQuery: MEDIA_QUERY,
+            }}
+        >
+            try {
+                const stored = localStorage.getItem(storageKey)
+                // Like useTheme: an unknown or missing value means 'system'
+                const theme = themes.includes(stored) ? stored : 'system'
+                const shouldBeDark =
+                    theme === 'dark' ||
+                    (theme === 'system' &&
+                        window.matchMedia(mediaQuery).matches)
+                document.documentElement.classList.toggle(
+                    darkClass,
+                    shouldBeDark
+                )
+            } catch {
+                // localStorage is unavailable: keep the default light theme
+            }
+        </script>
     </head>
     <body>
         <slot />
