@@ -45,12 +45,18 @@ jobs:
           echo "Changed files:"
           echo "$files"
 
+          # The Moon config can break any project: run everything when it changes.
+          if grep -q '^\.moon/' <<< "$files"; then
+            echo "Moon config changed, running all checks"
+            match() { echo true; }
+          fi
+
           {
-            echo "app=$(match '^(app/|\.moon/toolchains\.yml$|\.github/workflows/(app-build|ci)\.yml$)')"
-            echo "e2e=$(match '^(app/|e2e/|synthetic-datasets/(.*\.py|pyproject\.toml|uv\.lock|moon\.yml)$|\.moon/toolchains\.yml$|\.github/workflows/(e2e|ci)\.yml$)')"
-            echo "e2e_format=$(match '^(e2e/|\.moon/toolchains\.yml$|\.github/workflows/(e2e-format|ci)\.yml$)')"
+            echo "app=$(match '^(app/|\.github/workflows/(app-build|ci)\.yml$)')"
+            echo "e2e=$(match '^(app/|e2e/|synthetic-datasets/(.*\.py|pyproject\.toml|uv\.lock|moon\.yml)$|\.github/workflows/(e2e|ci)\.yml$)')"
+            echo "e2e_format=$(match '^(e2e/|\.github/workflows/(e2e-format|ci)\.yml$)')"
             echo "datasets=$(match '^(synthetic-datasets/(.*\.py|pyproject\.toml|uv\.lock|moon\.yml)$|\.github/workflows/(datasets-test-synthetic|ci)\.yml$)')"
-            echo "blog=$(match '^(blog/|\.gitmodules$|\.moon/toolchains\.yml$|\.github/workflows/(blog-build|ci)\.yml$)')"
+            echo "blog=$(match '^(blog/|\.gitmodules$|\.github/workflows/(blog-build|ci)\.yml$)')"
           } | tee -a "$GITHUB_OUTPUT"
 
   app:
