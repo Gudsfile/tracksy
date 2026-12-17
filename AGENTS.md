@@ -65,7 +65,8 @@ To add a PR check:
 
 1. Add a pattern for its paths in the `changes` job, exposed as a job output
 2. Add a job conditioned on it with `if: needs.changes.outputs.<name> == 'true'` (reusable workflows use `on: workflow_call`)
-3. Add the job to the `needs` of `gate`
+3. If the job runs `moon run`, set `MOON_BASE: HEAD` in its `env`: Moon otherwise compares against the PR base branch, which the shallow checkout lacks, and git fails
+4. Add the job to the `needs` of `gate`
 
 Never make a conditional or path-filtered check required: on PRs where it does not run, its check is never reported and the PR stays blocked.
 
