@@ -15,10 +15,10 @@ const config = getViteConfig({
         coverage: {
             reporter: ['text'],
             thresholds: {
-                statements: 79,
-                branches: 74,
-                functions: 82,
-                lines: 79,
+                statements: 87,
+                branches: 79,
+                functions: 85,
+                lines: 88,
             },
             exclude: [
                 ...coverageConfigDefaults.exclude,
