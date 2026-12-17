@@ -9,14 +9,16 @@ tasks:
   build:
     command: go tool github.com/gohugoio/hugo --minify
     inputs:
-      - archetypes/**/*
       - assets/**/*
       - config/**/*
       - content/**/*
+      - data/**/*
+      - i18n/**/*
+      - layouts/**/*
       - static/**/*
       - themes/**/*
-      - hugo.toml
-      - config/**/*
+      - go.mod
+      - go.sum
     outputs:
       - public/**/*
     env:
