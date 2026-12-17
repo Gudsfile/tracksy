@@ -56,7 +56,7 @@ jobs:
             echo "e2e=$(match '^(app/|e2e/|synthetic-datasets/(.*\.py|pyproject\.toml|uv\.lock|moon\.yml)$|\.github/workflows/(e2e|ci)\.yml$)')"
             echo "e2e_format=$(match '^(e2e/|\.github/workflows/(e2e-format|ci)\.yml$)')"
             echo "datasets=$(match '^(synthetic-datasets/(.*\.py|pyproject\.toml|uv\.lock|moon\.yml)$|\.github/workflows/(datasets-test-synthetic|ci)\.yml$)')"
-            echo "blog=$(match '^(blog/|\.gitmodules$|\.github/workflows/(blog-build|ci)\.yml$)')"
+            echo "blog=$(match '^(blog/|\.gitmodules$|\.github/actions/build-blog/|\.github/workflows/(blog-build|ci)\.yml$)')"
           } | tee -a "$GITHUB_OUTPUT"
 
   app:

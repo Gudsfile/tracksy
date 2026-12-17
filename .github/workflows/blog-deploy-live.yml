@@ -6,6 +6,7 @@ on:
     paths:
       - "blog/**"
       - ".github/workflows/blog-deploy-live.yml"
+      - ".github/actions/build-blog/**"
       - ".moon/toolchains.yml"
   workflow_dispatch:
 
@@ -33,16 +34,10 @@ jobs:
         with:
           submodules: true # Fetch Blowfish theme
 
-      - name: Install moon
-        uses: moonrepo/setup-toolchain@v0
+      - name: Build
+        uses: ./.github/actions/build-blog
         with:
-          auto-install: false
-
-      - name: Setup toolchains
-        run: moon setup
-
-      - name: Build with Hugo
-        run: moon run blog:build -- -d ./public --baseURL https://Gudsfile.github.io/tracksy/blog/
+          base-url: https://Gudsfile.github.io/tracksy/blog/
 
       - name: Deploy to gh-pages
         uses: peaceiris/actions-gh-pages@v4

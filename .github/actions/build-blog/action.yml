@@ -1,0 +1,33 @@
+name: Build Blog
+description: >-
+  Install the toolchains and build the blog with Hugo into blog/public. Shared by the PR check and
+  the live deployment; run it after a checkout that fetched the submodules (Blowfish theme).
+
+inputs:
+  base-url:
+    description: Hugo base URL of the deployed blog. Empty keeps the one from the Hugo config.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install moon
+      uses: moonrepo/setup-toolchain@v0
+      with:
+        auto-install: false
+
+    - name: Setup toolchains
+      shell: bash
+      run: moon setup
+
+    - name: Build with Hugo
+      shell: bash
+      env:
+        BASE_URL: ${{ inputs.base-url }}
+      run: |
+        if [ -n "$BASE_URL" ]; then
+          moon run blog:build -- -d ./public --baseURL "$BASE_URL"
+        else
+          moon run blog:build
+        fi
