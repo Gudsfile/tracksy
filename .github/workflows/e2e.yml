@@ -13,6 +13,11 @@ on:
         required: false
         type: string
         default: ""
+      expectedVersion:
+        description: Build version the deployed app must render in its build-version meta tag before the tests run. When empty, the tests run as soon as the app is reachable.
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -49,12 +54,42 @@ jobs:
         run: |
           # Like Playwright's page.goto, resolve the test path against the origin of the URL.
           origin=$(grep -oE '^https?://[^/]+' <<< "$URL")
-          curl --silent --show-error --fail --location \
-            --retry 30 --retry-delay 10 --retry-all-errors \
-            --output /dev/null "$origin$TEST_PATH"
+          if [ -z "$EXPECTED_VERSION" ]; then
+            curl --silent --show-error --fail --location \
+              --retry 30 --retry-delay 10 --retry-all-errors \
+              --output /dev/null "$origin$TEST_PATH"
+            exit 0
+          fi
+
+          # A reachable app can still be the previous build: wait until the page the tests load,
+          # served through the same CDN cache, renders the expected version.
+          page_url="$origin${TEST_PATH:-/tracksy}"
+          deadline=$((SECONDS + TIMEOUT))
+          while (( SECONDS < deadline )); do
+            if page=$(curl --silent --show-error --fail --location --max-time 30 "$page_url" 2>&1); then
+              tag=$(grep -oE '<meta name="build-version" content="[^"]*"' <<< "$page" || true)
+              version=${tag#*content=\"}
+              version=${version%\"}
+              if [ "$version" = "$EXPECTED_VERSION" ]; then
+                echo "$page_url serves version $version"
+                exit 0
+              fi
+              got="version ${version:-none}"
+            else
+              got=$page
+            fi
+            echo "Expected version $EXPECTED_VERSION after ${SECONDS}s, got: $got"
+            sleep "$DELAY"
+          done
+          echo "::error::$page_url did not serve version $EXPECTED_VERSION after ${SECONDS}s"
+          exit 1
         env:
           URL: ${{ inputs.baseUrl }}
           TEST_PATH: ${{ inputs.testPath }}
+          EXPECTED_VERSION: ${{ inputs.expectedVersion }}
+          # The CDN caches pages for 10 minutes, on top of the GitHub Pages build.
+          TIMEOUT: 900
+          DELAY: 10
 
       - name: Run Playwright tests
         run: moon run --force e2e:test
