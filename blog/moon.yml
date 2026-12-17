@@ -6,8 +6,17 @@ tasks:
   new-post:
     command: go tool github.com/gohugoio/hugo new
     preset: server
+  check-go-version:
+    command: ./scripts/check-go-version.sh
+    inputs:
+      - go.mod
+      - scripts/check-go-version.sh
+      - /.moon/toolchains.yml
+    toolchains: system
   build:
     command: go tool github.com/gohugoio/hugo --minify --panicOnWarning
+    deps:
+      - check-go-version
     inputs:
       - assets/**/*
       - config/**/*
