@@ -133,6 +133,48 @@ it('should show error banner when insertFilesInDatabase rejects', async () => {
     })
 })
 
+it('names the missing Spotify field before writing any upload data', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const query = vi.fn()
+    vi.spyOn(db, 'getDB').mockResolvedValue({
+        db: vi.fn(),
+        conn: { query },
+    } as unknown as Awaited<ReturnType<typeof db.getDB>>)
+
+    render(
+        <TracksyWrapper
+            initialDb={undefined}
+            initialIsDataDropped={false}
+            initialIsDataReady={false}
+        />
+    )
+    const input = await screen.findByLabelText('upload file')
+    const content = JSON.stringify([
+        {
+            spotify_track_uri: 'spotify:track:123',
+            master_metadata_track_name: 'Track',
+            master_metadata_album_artist_name: 'Artist',
+            ts: '2024-01-01T00:00:00Z',
+            ms_played: 65000,
+        },
+    ])
+    const file = new File([content], 'Streaming_History_Audio_2024.json', {
+        type: 'application/json',
+    })
+    // jsdom does not yet implement Blob.text().
+    Object.defineProperty(file, 'text', { value: async () => content })
+    fireEvent.change(input, { target: { files: [file] } })
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain(
+        'Spotify export is missing required fields: master_metadata_album_album_name.'
+    )
+    expect(query).not.toHaveBeenCalled()
+    await act(async () => {
+        fireEvent.click(alert)
+    })
+})
+
 it("shouldn't render the 'how to' button if no URL is defined", async () => {
     vi.stubEnv('PUBLIC_DEMO_JSON_URL', undefined)
     vi.spyOn(db, 'getDB').mockResolvedValue({

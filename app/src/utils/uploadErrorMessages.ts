@@ -1,4 +1,5 @@
 import { getSupportedProviderNames } from '../streamProvider'
+import { InvalidExportError } from '../streamProvider/InvalidExportError'
 
 export const UPLOAD_ERROR = {
     UNSUPPORTED_CONTENT_TYPE:
@@ -9,6 +10,7 @@ export const UPLOAD_ERROR = {
 } as const
 
 export function getUserMessage(error: unknown): string {
+    if (error instanceof InvalidExportError) return error.message
     const msg = error instanceof Error ? error.message : ''
     if (msg === UPLOAD_ERROR.UNSUPPORTED_CONTENT_TYPE)
         return `Unsupported file type. Supported: ${getSupportedProviderNames().join(', ')}.`

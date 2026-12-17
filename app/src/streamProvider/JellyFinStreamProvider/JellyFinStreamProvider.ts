@@ -6,6 +6,14 @@ import type { JellyFinRawRecord } from './types'
 const TMP_FILE_NAME = '_jellyfin_tmp.csv'
 
 export class JellyFinStreamProvider extends StreamProvider<JellyFinRawRecord> {
+    protected override readonly requiredFields = [
+        'DateCreated',
+        'ItemId',
+        'ItemType',
+        'ItemName',
+        'PlayDuration',
+    ]
+
     readonly name = 'jellyfin'
     readonly displayName = 'JellyFin'
     readonly acceptedFormats = 'CSV'
