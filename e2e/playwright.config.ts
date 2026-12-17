@@ -24,6 +24,15 @@ export default defineConfig({
         trace: 'on-first-retry',
     },
 
+    /* Without a URL to test, serve the local build of the app. */
+    webServer: process.env.URL
+        ? undefined
+        : {
+              command: 'moon run app:preview',
+              url: 'http://localhost:4321/tracksy',
+              reuseExistingServer: !process.env.CI,
+          },
+
     /* Configure projects for major browsers */
     projects: [
         {

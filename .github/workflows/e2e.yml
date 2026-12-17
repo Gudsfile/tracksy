@@ -4,11 +4,15 @@ on:
   workflow_call:
     inputs:
       baseUrl:
-        required: true
+        description: URL of a deployed app to test. When empty, the app is built and served in the runner.
+        required: false
         type: string
+        default: ""
       testPath:
-        required: true
+        description: Path of the app, resolved against the origin of baseUrl. Defaults to /tracksy.
+        required: false
         type: string
+        default: ""
 
 permissions:
   contents: read
@@ -36,7 +40,12 @@ jobs:
       - name: Install Playwright Browsers
         run: moon run e2e:install-browsers
 
+      - name: Build the app
+        if: inputs.baseUrl == ''
+        run: moon run app:build
+
       - name: Wait for the deployment to be reachable
+        if: inputs.baseUrl != ''
         run: |
           # Like Playwright's page.goto, resolve the test path against the origin of the URL.
           origin=$(grep -oE '^https?://[^/]+' <<< "$URL")
