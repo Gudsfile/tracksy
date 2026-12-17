@@ -23,4 +23,3 @@ jobs:
         with:
           spotify-client-id: ${{ secrets.SPOTIFY_CLIENT_ID }}
           demo-json-url: ${{ vars.PUBLIC_DEMO_JSON_URL }}
-          advisory-checks: "true"
