@@ -1,6 +1,6 @@
 # Tracksy blog
 
-Tracksy blog is a static blog built with [hugo](https://gohugo.io) with theme [blowfish](https://github.com/nunocoracao/blowfish_template).
+Tracksy blog is a static blog built with [hugo](https://gohugo.io) with theme [blowfish](https://github.com/nunocoracao/blowfish).
 
 ## ⏩ Quick Start
 
