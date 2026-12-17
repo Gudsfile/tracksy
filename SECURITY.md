@@ -2,12 +2,7 @@
 
 ## Supported Versions
 
-We only support updates to the 0.3.x versions of Tracksy.
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.3.0   | :white_check_mark: |
-| < 0.3.0 | :x:                |
+We only support the currently deployed version of Tracksy, [the live site](https://gudsfile.github.io/tracksy/) built from the `main` branch.
 
 ## Reporting a Vulnerability
 
