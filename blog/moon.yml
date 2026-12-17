@@ -7,7 +7,7 @@ tasks:
     command: go tool github.com/gohugoio/hugo new
     preset: server
   build:
-    command: go tool github.com/gohugoio/hugo --minify
+    command: go tool github.com/gohugoio/hugo --minify --panicOnWarning
     inputs:
       - assets/**/*
       - config/**/*
