@@ -14,9 +14,6 @@ jobs:
     runs-on: ubuntu-latest
     if: github.actor == 'dependabot[bot]'
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
       - name: Dependabot metadata
         id: metadata
         uses: dependabot/fetch-metadata@v3
