@@ -62,6 +62,9 @@ jobs:
 
       - name: Build project
         run: moon run app:build
+        env:
+          # Lets the E2E tests wait until the live site serves this build.
+          PUBLIC_BUILD_VERSION: ${{ github.sha }}
 
       - name: Deploy to gh-pages
         uses: peaceiris/actions-gh-pages@v4
@@ -77,4 +80,5 @@ jobs:
     with:
       baseUrl: "https://gudsfile.github.io/"
       testPath: "/tracksy"
+      expectedVersion: ${{ github.sha }}
     secrets: inherit
