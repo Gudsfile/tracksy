@@ -1,9 +1,12 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="description" content="Tracksy — Privacy-first music streaming data visualization"><meta name="viewport" content="width=device-width"><link rel="icon" type="image/svg+xml" href="/tracksy/pr-preview/pr-699/favicon.svg"><meta name="generator" content="Astro v7.5.2"><title>Tracksy</title><!-- Applies the stored or system theme before the first paint, to prevent a flash --><script>(function(){const storageKey = "tracksy-theme";
+const themes = ["light","dark","system"];
 const darkClass = "dark";
 const mediaQuery = "(prefers-color-scheme: dark)";
 
             try {
-                const theme = localStorage.getItem(storageKey) || 'system'
+                const stored = localStorage.getItem(storageKey)
+                // Like useTheme: an unknown or missing value means 'system'
+                const theme = themes.includes(stored) ? stored : 'system'
                 const shouldBeDark =
                     theme === 'dark' ||
                     (theme === 'system' &&
