@@ -57,13 +57,13 @@ PRs use the template at [`.github/pull_request_template.md`](.github/pull_reques
 
 ## CI/CD
 
-Workflows in `.github/workflows/`. Steps shared by a PR check and a live deployment are local composite actions in `.github/actions/` (`build-app`, `build-blog`): change them there, not in the workflows.
+Workflows in `.github/workflows/`. Steps shared by a PR check and a live deployment are local composite actions in `.github/actions/` (`build-app`, `build-blog`): change them there, not in the workflows. Every job that runs moon starts with `setup-moon`, which installs moon and sets up the toolchains.
 
 PRs are checked by `ci.yml`, which runs on every PR. Its `changes` job detects the touched areas, the jobs that do not apply are skipped, and the `CI gate` job fails if any other job failed or was cancelled. `CI gate` is the only required check. E2E tests run in the gate against the app built and served in the runner. The preview deployment (`app-deploy-preview.yml`) runs outside the gate and is skipped for fork PRs.
 
 To add a PR check:
 
-1. Add a pattern for its paths, including its workflow and the local actions it uses, in the `changes` job, exposed as a job output
+1. Add a pattern for its paths, including its workflow and the local actions it uses (except `setup-moon`, whose changes run every check), in the `changes` job, exposed as a job output
 2. Add a job conditioned on it with `if: needs.changes.outputs.<name> == 'true'` (reusable workflows use `on: workflow_call`)
 3. If the job runs `moon run`, set `MOON_BASE: HEAD` in its `env`: Moon otherwise compares against the PR base branch, which the shallow checkout lacks, and git fails
 4. Add the job to the `needs` of `gate`
