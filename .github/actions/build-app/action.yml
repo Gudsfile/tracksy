@@ -1,7 +1,8 @@
 name: Build App
 description: >-
-  Install the toolchains, check the app (audit, format, lint, SQL lint, tests) and build it into
-  app/dist. Shared by the PR check and the live deployment; run it after the checkout.
+  Install the toolchains, check the app (audit, format, lint, SQL lint, dead code, dependencies,
+  tests) and build it into app/dist. Shared by the PR check and the live deployment; run it after
+  the checkout.
 
 inputs:
   spotify-client-id:
@@ -18,12 +19,6 @@ inputs:
       until the site serves this build. Empty embeds none.
     required: false
     default: ""
-  advisory-checks:
-    description: >-
-      "true" to also run the non-blocking dead code and dependency checks, whose results only
-      inform a pull request.
-    required: false
-    default: "false"
 
 runs:
   using: composite
@@ -47,17 +42,13 @@ runs:
       shell: bash
       run: moon run app:lint-sql
 
-    - name: Check dead code (non-blocking)
-      if: inputs.advisory-checks == 'true'
+    - name: Check dead code
       shell: bash
       run: moon run app:lint-deadcode
-      continue-on-error: true
 
-    - name: Check dependencies (non-blocking)
-      if: inputs.advisory-checks == 'true'
+    - name: Check dependencies
       shell: bash
       run: moon run app:lint-deps
-      continue-on-error: true
 
     - name: Check test
       shell: bash
