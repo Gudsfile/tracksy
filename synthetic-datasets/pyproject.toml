@@ -22,6 +22,7 @@ dev = [
 
 [tool.uv]
 package = true
+required-version = ">=0.12.22"
 
 [tool.setuptools]
 py-modules = ["synthetic_datasets"]
