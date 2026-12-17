@@ -35,6 +35,8 @@ moon run app:lint            # ESLint
 moon run app:lint-fix        # Auto-fix lint
 moon run app:lint-sql        # SQL lint (sqruff)
 moon run app:lint-fix-sql    # Auto-fix SQL lint
+moon run app:lint-deadcode   # Unused files, exports and dependencies (Knip)
+moon run app:lint-deps       # Dependency rules: orphans, cycles... (dependency-cruiser)
 moon run app:typecheck       # TypeScript type-check
 ```
 
