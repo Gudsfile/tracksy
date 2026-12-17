@@ -32,7 +32,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true # Fetch Blowfish theme
-          fetch-depth: 2
 
       - name: Install moon
         uses: moonrepo/setup-toolchain@v0
