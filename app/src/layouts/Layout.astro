@@ -4,6 +4,7 @@ interface Props {
 }
 
 const { title } = Astro.props
+const buildVersion = import.meta.env.PUBLIC_BUILD_VERSION
 
 import '../styles/global.css'
 ---
@@ -23,6 +24,7 @@ import '../styles/global.css'
             href={`${import.meta.env.BASE_URL}/favicon.svg`}
         />
         <meta name="generator" content={Astro.generator} />
+        {buildVersion && <meta name="build-version" content={buildVersion} />}
         <title>{title}</title>
         <!-- Small theme initialization script to prevent flash -->
         <script
