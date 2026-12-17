@@ -7,8 +7,8 @@ Gohugo-based site.
 ## Commands
 
 ```bash
-moon run blog:dev                                          # Dev server (drafts + future + expired)
-moon run blog:build                                        # Production build → public/
+moon run blog:dev                                          # Dev server (drafts + future + expired), prints Hugo warnings
+moon run blog:build                                        # Production build → public/, fails on any Hugo warning
 moon run blog:clean                                        # Remove public/
 moon run blog:new-post -- content/posts/my-post.md        # New post from archetype
 ```
