@@ -7,6 +7,7 @@ on:
       - "app/**"
       - ".github/workflows/app-deploy-live.yml"
       - ".github/actions/build-app/**"
+      - ".github/actions/setup-moon/**"
       - ".moon/toolchains.yml"
   workflow_dispatch:
 
