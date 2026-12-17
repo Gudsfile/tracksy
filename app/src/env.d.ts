@@ -5,6 +5,8 @@
 interface ImportMetaEnv {
     /** URL of the demo streaming-history JSON loaded by the "Try demo" flow. */
     readonly PUBLIC_DEMO_JSON_URL?: string
+    /** Version of the build, rendered in the build-version meta tag when set. */
+    readonly PUBLIC_BUILD_VERSION?: string
 }
 
 interface ImportMeta {
