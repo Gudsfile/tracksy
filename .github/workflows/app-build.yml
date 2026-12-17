@@ -11,6 +11,9 @@ jobs:
     name: Build audit and test
     runs-on: ubuntu-latest
     env:
+      # On a pull request, Moon loads changed files against the base branch, which a shallow
+      # checkout lacks, and git fails. Compare against HEAD: requested tasks run either way.
+      MOON_BASE: HEAD
       PUBLIC_SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
       PUBLIC_DEMO_JSON_URL: ${{ vars.PUBLIC_DEMO_JSON_URL }}
     steps:

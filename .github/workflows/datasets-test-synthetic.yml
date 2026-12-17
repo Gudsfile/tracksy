@@ -16,6 +16,10 @@ jobs:
   build:
     name: Audit
     runs-on: ubuntu-latest
+    env:
+      # On a pull request, Moon loads changed files against the base branch, which a shallow
+      # checkout lacks, and git fails. Compare against HEAD: requested tasks run either way.
+      MOON_BASE: HEAD
 
     defaults:
       run:
