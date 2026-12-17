@@ -15,6 +15,32 @@ runs:
     - name: Setup moon
       uses: ./.github/actions/setup-moon
 
+    # `go tool` compiles Hugo before running it: ~60 s of a blog build that Hugo runs in under a
+    # second. Only the Go build cache is kept: restoring the module cache costs about as much as
+    # downloading it, and the module cache must stay at its default path or the build cache misses.
+    # Ask the Go installed by Moon (proto) for the path rather than assuming its default. A failure
+    # here must only cost the cache, never the build: the step may fail, and without a path the
+    # restore and save steps are skipped.
+    - name: Locate the Go build cache
+      id: go-cache
+      continue-on-error: true
+      shell: bash
+      run: |
+        go_bin=$(moon bin go)
+        gocache=$("$go_bin" env GOCACHE)
+        echo "path=$gocache" | tee -a "$GITHUB_OUTPUT"
+
+    # go.mod holds the go directive and the Hugo version. When they change (a Dependabot Hugo bump),
+    # restore-keys falls back to the last cache: Go validates its entries, so stale ones only miss.
+    - name: Restore the Go build cache
+      id: go-cache-restore
+      if: steps.go-cache.outputs.path != ''
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.go-cache.outputs.path }}
+        key: go-build-${{ runner.os }}-${{ hashFiles('blog/go.mod', 'blog/go.sum') }}
+        restore-keys: go-build-${{ runner.os }}-
+
     - name: Build with Hugo
       shell: bash
       env:
@@ -25,3 +51,14 @@ runs:
         else
           moon run blog:build
         fi
+
+    # Only main saves (ci.yml runs on PRs only, so during the live deployment): every branch can
+    # restore main's caches, while a cache saved by a PR is only visible to that PR.
+    - name: Save the Go build cache
+      if: >-
+        steps.go-cache.outputs.path != '' && github.ref == 'refs/heads/main' &&
+        steps.go-cache-restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ steps.go-cache.outputs.path }}
+        key: ${{ steps.go-cache-restore.outputs.cache-primary-key }}
