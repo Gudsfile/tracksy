@@ -10,4 +10,4 @@ pnpm:
 unstable_python:
   version: "3.12"
 unstable_uv:
-  version: "0.9"
+  version: "0.13.7"
