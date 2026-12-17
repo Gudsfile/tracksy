@@ -192,7 +192,7 @@ Run tasks across the entire monorepo or for specific projects.
     moon run e2e:test-ui # Run tests in interactive UI mode
     moon run e2e:codegen # Generate tests by recording actions
     moon run e2e:show-report # View the last test report
-    moon run e2e:test    # Run tests against given url
+    moon run e2e:test    # Run tests against $URL, or against the built app (app:preview) when unset
     ```
 
 > [!NOTE]

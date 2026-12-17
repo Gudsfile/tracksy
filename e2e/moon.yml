@@ -6,12 +6,16 @@ tasks:
             - synthetic-datasets:generate-e2e
     test-dev:
         command: playwright test
+        env:
+            URL: http://localhost:4321
         deps:
             - app:dev
             - synthetic-datasets:generate-e2e
         preset: server
     test-ui:
         command: playwright test --ui
+        env:
+            URL: http://localhost:4321
         deps:
             - app:dev
             - synthetic-datasets:generate-e2e
