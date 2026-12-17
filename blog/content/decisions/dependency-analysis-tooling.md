@@ -1,6 +1,5 @@
 ---
 date: 2026-07-28
-draft: true
 title: Dependency Analysis Tooling
 ---
 

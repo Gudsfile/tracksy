@@ -1,6 +1,5 @@
 ---
 date: 2026-12-16
-draft: true
 title: "Required Status Checks Behind a Single CI Gate"
 ---
 
