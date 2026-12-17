@@ -23,7 +23,7 @@ export function Common<T extends Record<string, string | number | null>>({
     const containerRef = useRef<HTMLDivElement>(null)
 
     useEffect(() => {
-        if (!data) return
+        if (!data || error) return
         const element = buildPlot(data, effectiveTheme === 'dark')
         if (containerRef.current) {
             containerRef.current.replaceChildren(element)
@@ -31,19 +31,17 @@ export function Common<T extends Record<string, string | number | null>>({
         return () => {
             element.remove()
         }
-    }, [data, buildPlot, effectiveTheme])
+    }, [data, error, buildPlot, effectiveTheme])
 
-    if (error) {
-        return (
-            <div className={cardClassName}>
-                <ChartCardEmpty message={error.message} />
-            </div>
-        )
-    }
-
+    // The plot is injected outside React, so it lives in its own node that
+    // React never renders children into and unmounts on error.
     return (
-        <div ref={containerRef} className={cardClassName}>
-            {!data && <ChartCardEmpty />}
+        <div className={cardClassName}>
+            {error ? (
+                <ChartCardEmpty message={error.message} />
+            ) : (
+                <div ref={containerRef} />
+            )}
         </div>
     )
 }

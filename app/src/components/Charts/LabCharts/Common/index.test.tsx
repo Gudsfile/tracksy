@@ -48,6 +48,35 @@ describe('Common Component', () => {
         })
     })
 
+    it('removes the previous plot when a later query fails', async () => {
+        const querySpy = vi.spyOn(cached, 'queryDBCached')
+        querySpy.mockResolvedValueOnce([{ value: 1 }] as Row[])
+        querySpy.mockRejectedValueOnce(new Error(ERROR_MESSAGE))
+
+        const { rerender } = render(
+            <Common<Row> query="SELECT 1" buildPlot={buildPlot} />
+        )
+
+        await waitFor(() => {
+            expect(screen.getByTestId('plot')).toBeDefined()
+        })
+
+        rerender(<Common<Row> query="SELECT 2" buildPlot={buildPlot} />)
+
+        await waitFor(() => {
+            expect(screen.getByText(ERROR_MESSAGE)).toBeDefined()
+        })
+        expect(screen.queryByTestId('plot')).toBeNull()
+    })
+
+    it('does not claim there is no data while loading', () => {
+        vi.spyOn(cached, 'queryDBCached').mockReturnValue(new Promise(() => {}))
+
+        render(<Common<Row> query="SELECT 1" buildPlot={buildPlot} />)
+
+        expect(screen.queryByText('No data for this year')).toBeNull()
+    })
+
     it('clears the error on a subsequent successful load', async () => {
         const querySpy = vi.spyOn(cached, 'queryDBCached')
         querySpy.mockRejectedValueOnce(new Error(ERROR_MESSAGE))
