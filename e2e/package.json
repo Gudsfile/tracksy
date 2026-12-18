@@ -4,7 +4,7 @@
   "description": "End-to-end tests for Tracksy",
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "@types/node": "^24.10.4",
+    "@types/node": "^26.6.12",
     "prettier": "^3.10.3",
     "typescript": "^6.0.3"
   },
