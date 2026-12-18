@@ -10,7 +10,7 @@ beforeEach(() => {
     vi.stubGlobal(
         'IntersectionObserver',
         class {
-            constructor(private cb: IntersectionObserverCallback) {
+            constructor(cb: IntersectionObserverCallback) {
                 cb(
                     [{ isIntersecting: true } as IntersectionObserverEntry],
                     this as unknown as IntersectionObserver
