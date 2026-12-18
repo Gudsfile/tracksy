@@ -3,7 +3,7 @@
   "private": true,
   "description": "End-to-end tests for Tracksy",
   "devDependencies": {
-    "@playwright/test": "^1.57.0",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^24.10.4",
     "prettier": "^3.10.3",
     "typescript": "^6.0.3"
