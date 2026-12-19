@@ -129,13 +129,3 @@ body {
   border-color: rgba(51, 65, 85, 0.5);
   background-color: rgba(15, 23, 42, 0.8);
 }
-
-/* Footer links (the copyright line): darker or lighter on hover. They are not underlined,
-   by choice: they will leave the footer once the header has the same links. */
-#site-footer p a:hover {
-  color: rgb(var(--color-neutral-700));
-}
-
-.dark #site-footer p a:hover {
-  color: rgb(var(--color-neutral-300));
-}
