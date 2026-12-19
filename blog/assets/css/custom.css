@@ -1,0 +1,10 @@
+/* Page background, as seen in the app: its root container (app/src/components/App.tsx)
+   uses bg-gray-50 / dark:bg-slate-950 over the whole page.
+   These rules sit outside the theme's cascade layers, so they win over its utilities. */
+body {
+  background-color: #f9fafb; /* gray-50 */
+}
+
+.dark body {
+  background-color: #020617; /* slate-950 */
+}
