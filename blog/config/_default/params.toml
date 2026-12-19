@@ -1,5 +1,5 @@
-colorScheme = "forest"
-defaultAppearance = "dark"
+colorScheme = "tracksy"
+defaultAppearance = "light"
 autoSwitchAppearance = true
 enableSearch = true
 enableCodeCopy = true
