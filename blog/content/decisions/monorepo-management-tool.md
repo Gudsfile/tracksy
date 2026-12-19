@@ -31,7 +31,9 @@ We need a tool that:
 
 ## Decision Outcome
 
+{{< alert icon="check" >}}
 Chosen option: **Moon**, because it offers the best balance of polyglot support, smart caching, and ease of use for our specific stack (Node, Python, Go).
+{{< /alert >}}
 
 * **Moon vs. Mise**: While **Mise** is an excellent tool for environment management and simple task running (meeting the "simple" criteria), it explicitly excludes "advanced task caching" and dependency graph analysis from its goals. **Moon** was selected because it provides the "smart execution" (running only affected tests) out-of-the-box via intelligent hashing, which is a critical requirement ("not run all tests").
 * **Polyglot by Design**: Unlike Turborepo (which is JS-first), Moon is built to handle multiple languages natively, making it easier to integrate our Python and Go projects without "hacking" `package.json` files or creating complex wrappers.

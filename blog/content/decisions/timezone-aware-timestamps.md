@@ -106,7 +106,9 @@ Same shape as Option 5, but `music_streams` is a real table created during `prec
 
 ## Decision Outcome
 
+{{< alert icon="check" >}}
 Chosen option: **Option 6 — Materialized table**.
+{{< /alert >}}
 
 Option 5 (view) was chosen first because it avoided SQL changes and kept the raw data immutable. Both properties also hold for Option 6: chart SQL is unchanged, and `music_streams_raw` remains the untouched source of truth. The pivot is driven by the measured 6-7x query-latency regression introduced by per-row `AT TIME ZONE` evaluation in the view. Paying the conversion once at precompute restores the pre-feature baseline at the cost of a modest extra memory footprint, which is the right trade-off in a client-side WASM context where query responsiveness directly drives the user experience.
 

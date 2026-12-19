@@ -65,7 +65,9 @@ A skill in the repository, `.agents/skills/release/` (linked from `.claude/skill
 
 ## Decision Outcome
 
+{{< alert icon="check" >}}
 Chosen option: **Option 3 — an agent skill driving `gh`**, because releases are written for people, not for tools, and the hard part is the narrative, which only this option helps with.
+{{< /alert >}}
 
 Releases are named milestones, published usually at the end of a burst of activity, with no obligation. The GitHub Release holds the narrative; a blog post is added when the milestone deserves it. The nickname, chosen by a human and never by the agent, becomes the release title. This changes the format of past releases, whose title was the tag and whose nickname was the first line of the notes.
 

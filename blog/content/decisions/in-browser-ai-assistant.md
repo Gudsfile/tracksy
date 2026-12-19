@@ -75,7 +75,9 @@ The model returns one JSON object (`intent`, `title`, `explanation`, `sql`). The
 
 ## Decision Outcome
 
+{{< alert icon="check" >}}
 Chosen option: **Option 3 — WebLLM with text-to-SQL and a single shared result set**, because it is the only option that keeps user data on the device while keeping the answer, the chart and the SQL consistent.
+{{< /alert >}}
 
 WebLLM was preferred over the other in-browser runtimes because it is a mature WebGPU runtime with an OpenAI-style API, prebuilt Qwen2.5-Coder builds and XGrammar available for constrained decoding. The cost is accepted: WebGPU is required and there is no CPU fallback, so unsupported browsers see an "unavailable" state and the rest of the app is unaffected.
 

@@ -66,7 +66,9 @@ Write tests that don't rely on specific data values but test functionality patte
 
 ## Decision Outcome
 
+{{< alert icon="check" >}}
 Chosen option: **Generated Dataset with Fixed Seed**, because it provides the best balance between reproducibility and maintainability while leveraging our existing synthetic generation infrastructure.
+{{< /alert >}}
 
 **Justification:**
 - Tests can automatically adapt to model schema changes without manual intervention
