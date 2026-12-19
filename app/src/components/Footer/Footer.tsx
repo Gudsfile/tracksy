@@ -1,4 +1,4 @@
-import { PAGE_CONTAINER_CLASS } from '../Header/Header'
+import { PAGE_CONTAINER_CLASS } from '../pageContainerClass'
 
 /**
  * The blog's footer line (Blowfish footer.html with the copyright only): same text, size and

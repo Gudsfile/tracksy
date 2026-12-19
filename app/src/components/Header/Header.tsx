@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ThemeToggle } from '../ThemeToggle/ThemeToggle'
 import { HEADER_ITEM_CLASS } from './headerItemClass'
+import { PAGE_CONTAINER_CLASS } from '../pageContainerClass'
 
 export const GITHUB_URL = 'https://github.com/Gudsfile/tracksy'
 export const BLOG_URL = 'https://gudsfile.github.io/tracksy/blog/'
@@ -11,10 +12,6 @@ const GITHUB_ICON_PATH =
 
 // Scroll distance over which the background fades in, as in Blowfish's background-blur.js
 const FADE_DISTANCE = 300
-// The blog's page container (Blowfish baseof.html body): shared by the header and the footer
-export const PAGE_CONTAINER_CLASS =
-    'm-auto w-full max-w-7xl px-6 sm:px-14 md:px-24 lg:px-32 leading-7'
-
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 const prefersReducedMotion = () =>
