@@ -1,6 +1,7 @@
 ---
 date: {{ time.Now.Format "2006-01-02" }}
 draft: true
+status: proposed
 title: {{ replace .File.ContentBaseName `-` ` ` | title }}
 ---
 <!-- title: short title, representative of solved problem and found solution -->
