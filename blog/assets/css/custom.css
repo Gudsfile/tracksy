@@ -72,6 +72,15 @@ body {
   height: 2.5rem;
 }
 
+/* "Try Tracksy" in the header menus (desktop and mobile) leaves the blog: an arrow after
+   its label says so. Decorative: the link's name, from its aria-label, already ends with
+   "(opens in a new tab)" (layouts/partials/header/components/). */
+.main-menu a[href="https://gudsfile.github.io/tracksy/"] > span:last-child::after {
+  content: "\2197";
+  content: "\2197" / "";
+  margin-inline-start: 0.25em;
+}
+
 /* Tracksy wordmark on the homepage (layouts/partials/home/custom.html), like the app's
    title (text-4xl md:text-5xl font-bold drop-shadow-sm, centred): system font, bold, brand
    gradient clipped to the text where supported, plain brand violet elsewhere. */
