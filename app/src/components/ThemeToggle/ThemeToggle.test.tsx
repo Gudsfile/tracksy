@@ -4,6 +4,7 @@ import { ThemeToggle } from './ThemeToggle'
 import { ThemeContext, ThemeProvider } from '../../hooks/ThemeContext'
 import {
     MEDIA_QUERY,
+    THEME_STORAGE_KEY,
     type ResolvedTheme,
     type Theme,
 } from '../../hooks/theme.constants'
@@ -92,13 +93,32 @@ describe('ThemeToggle', () => {
         expect(mockSetTheme).toHaveBeenCalledWith('light')
     })
 
-    it('should have accessible label', () => {
-        renderWithTheme('light', 'light')
-        const button = screen.getByRole('button')
-        expect(button.getAttribute('aria-label')).toBe(
-            'Current theme: Light. Click to change theme.'
-        )
-    })
+    it.each([
+        ['light', 'light', 'Current theme: Light. Click to change to Dark.'],
+        [
+            'dark',
+            'light',
+            'Current theme: Dark. Click to change to System (light).',
+        ],
+        [
+            'dark',
+            'dark',
+            'Current theme: Dark. Click to change to System (dark).',
+        ],
+        [
+            'system',
+            'light',
+            'Current theme: System (light). Click to change to Light.',
+        ],
+    ] as const)(
+        'should announce the current and the next theme (%s, system %s)',
+        (theme, systemTheme, label) => {
+            renderWithTheme(theme, systemTheme)
+            expect(screen.getByRole('button').getAttribute('aria-label')).toBe(
+                label
+            )
+        }
+    )
 
     it('should be a plain button that submits no form', () => {
         renderWithTheme('light', 'light')
@@ -118,7 +138,27 @@ describe('ThemeToggle', () => {
 
         screen.getByTitle('System (dark)')
         expect(screen.getByRole('button').getAttribute('aria-label')).toBe(
-            'Current theme: System (dark). Click to change theme.'
+            'Current theme: System (dark). Click to change to Light.'
+        )
+    })
+
+    it('should update the next theme it announces when the OS preference changes', () => {
+        localStorage.setItem(THEME_STORAGE_KEY, 'dark')
+        const setSystemDark = mockSystemPreference(false)
+        render(
+            <ThemeProvider>
+                <ThemeToggle />
+            </ThemeProvider>
+        )
+        const button = screen.getByRole('button')
+        expect(button.getAttribute('aria-label')).toBe(
+            'Current theme: Dark. Click to change to System (light).'
+        )
+
+        act(() => setSystemDark(true))
+
+        expect(button.getAttribute('aria-label')).toBe(
+            'Current theme: Dark. Click to change to System (dark).'
         )
     })
 })
