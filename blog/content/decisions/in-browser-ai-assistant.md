@@ -1,6 +1,7 @@
 ---
 date: 2026-11-09
 draft: true
+status: accepted
 title: "In-Browser AI Assistant with WebLLM and Text-to-SQL"
 ---
 

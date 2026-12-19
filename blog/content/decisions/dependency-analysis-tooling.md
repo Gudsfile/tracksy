@@ -1,5 +1,6 @@
 ---
 date: 2026-07-28
+status: accepted
 title: Dependency Analysis Tooling
 ---
 

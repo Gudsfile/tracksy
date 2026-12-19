@@ -1,5 +1,6 @@
 ---
 date: 2026-12-16
+status: accepted
 title: "Required Status Checks Behind a Single CI Gate"
 ---
 

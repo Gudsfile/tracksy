@@ -1,5 +1,6 @@
 ---
 date: 2026-12-17
+status: accepted
 title: "Named Milestone Releases Drafted by an Agent Skill"
 ---
 

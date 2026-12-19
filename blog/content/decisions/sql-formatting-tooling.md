@@ -1,5 +1,6 @@
 ---
 date: 2026-03-14
+status: accepted
 title: "SQL Formatting Tooling for App Queries"
 ---
 

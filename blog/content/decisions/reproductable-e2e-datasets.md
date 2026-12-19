@@ -1,5 +1,6 @@
 ---
 date: 2026-02-04
+status: accepted
 title: Reproducible E2E Datasets
 ---
 

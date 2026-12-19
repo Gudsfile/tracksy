@@ -1,5 +1,6 @@
 ---
 date: 2025-12-17
+status: accepted
 title: "Tooling for Monorepo Management"
 ---
 
