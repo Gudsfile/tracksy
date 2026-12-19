@@ -1,11 +1,19 @@
 [[main]]
-none = "none"
+name = "Articles"
+pageRef = "articles"
+weight = 10
 
 [[main]]
-name = "Posts"
-pageRef = "posts"
-identifier = "To4ft8rCVt"
-weight = 9_999
+name = "Decisions"
+pageRef = "decisions"
+weight = 20
 
-[[footer]]
-none = "none"
+[[main]]
+name = "Specs"
+pageRef = "specs"
+weight = 30
+
+[[main]]
+name = "Try Tracksy"
+url = "https://gudsfile.github.io/tracksy/"
+weight = 40
