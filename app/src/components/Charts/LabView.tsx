@@ -14,6 +14,7 @@ import { ListeningStreaks as ListeningStreaksRaw } from './LabCharts/ListeningSt
 import { AllTimeTop10Evolution as AllTimeTop10EvolutionRaw } from './LabCharts/AllTimeTop10Evolution'
 import { ListeningBingo as ListeningBingoRaw } from './LabCharts/ListeningBingo'
 import { Top10Race as Top10RaceRaw } from './LabCharts/Top10Race'
+import { YearRace as YearRaceRaw } from './LabCharts/YearRace'
 import { Top10BillboardRace as Top10BillboardRaceRaw } from './LabCharts/Top10BillboardRace'
 import { SessionAnalysis as SessionAnalysisDetailedRaw } from './LabCharts/SessionAnalysis'
 
@@ -24,6 +25,7 @@ const ListeningStreaks = memo(ListeningStreaksRaw)
 const AllTimeTop10Evolution = memo(AllTimeTop10EvolutionRaw)
 const ListeningBingo = memo(ListeningBingoRaw)
 const Top10Race = memo(Top10RaceRaw)
+const YearRace = memo(YearRaceRaw)
 const Top10BillboardRace = memo(Top10BillboardRaceRaw)
 const SessionAnalysisDetailed = memo(SessionAnalysisDetailedRaw)
 
@@ -91,6 +93,7 @@ export function LabView() {
                             isLatestYear={isLatestYear}
                         />
                         <ListeningBingo year={debouncedYear} />
+                        <YearRace year={debouncedYear} />
                     </div>
                 </>
             )}

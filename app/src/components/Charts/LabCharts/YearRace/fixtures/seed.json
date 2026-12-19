@@ -1,0 +1,10 @@
+[
+    { "ts": "2020-01-01T10:00:00Z", "artist_name": "Artist A" },
+    { "ts": "2020-02-29T10:00:00Z", "artist_name": "Artist A" },
+    { "ts": "2020-12-31T10:00:00Z", "artist_name": "Artist B" },
+    { "ts": "2021-01-15T10:00:00Z", "artist_name": "Artist A" },
+    { "ts": "2021-01-15T18:00:00Z", "artist_name": "Artist B" },
+    { "ts": "2021-02-28T10:00:00Z", "artist_name": "Artist A" },
+    { "ts": "2022-01-01T10:00:00Z", "artist_name": "Artist C" },
+    { "ts": "2024-06-15T10:00:00Z", "artist_name": "Artist C" }
+]
