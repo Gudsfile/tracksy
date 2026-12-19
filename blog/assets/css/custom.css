@@ -72,7 +72,7 @@ body {
   height: 2.5rem;
 }
 
-/* "Try Tracksy" in the header menus (desktop and mobile) leaves the blog: an arrow after
+/* "Try the app" in the header menus (desktop and mobile) leaves the blog: an arrow after
    its label says so. Decorative: the link's name, from its aria-label, already ends with
    "(opens in a new tab)" (layouts/partials/header/components/). */
 .main-menu a[href="https://gudsfile.github.io/tracksy/"] > span:last-child::after {
