@@ -1,0 +1,6 @@
+{{/* Blowfish hook, rendered in each item of a list (article-link/simple.html).
+     Shows the status of decisions in the decisions list only: `page` is the list being
+     rendered, so the homepage and taxonomy lists are left as they are. */}}
+{{ if and (eq page.Kind "section") (eq page.Section "decisions") (eq .Section "decisions") }}
+  {{ partial "adr-status.html" . }}
+{{ end }}
