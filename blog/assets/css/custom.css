@@ -8,3 +8,49 @@ body {
 .dark body {
   background-color: #020617; /* slate-950 */
 }
+
+/* ADR status badge (layouts/partials/adr-status.html).
+   Text colours keep a contrast of at least 4.5:1 on the light and dark page backgrounds. */
+.adr-status {
+  display: inline-block;
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.adr-status-proposed {
+  color: rgb(var(--color-primary-700));
+}
+
+.adr-status-accepted {
+  color: #15803d; /* green-700 */
+}
+
+.adr-status-rejected {
+  color: #b91c1c; /* red-700 */
+}
+
+.adr-status-deprecated,
+.adr-status-superseded {
+  color: rgb(var(--color-neutral-600));
+}
+
+.dark .adr-status-proposed {
+  color: rgb(var(--color-primary-300));
+}
+
+.dark .adr-status-accepted {
+  color: #86efac; /* green-300 */
+}
+
+.dark .adr-status-rejected {
+  color: #fca5a5; /* red-300 */
+}
+
+.dark .adr-status-deprecated,
+.dark .adr-status-superseded {
+  color: rgb(var(--color-neutral-300));
+}
