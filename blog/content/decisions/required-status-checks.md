@@ -73,7 +73,9 @@ A `ci.yml` workflow runs on every pull request. A `changes` job lists the change
 
 ## Decision Outcome
 
+{{< alert icon="check" >}}
 Chosen option: **Option 4 — a single `CI gate` job**, because it keeps one required check without running every check on every pull request, like `moon ci`, while keeping each check as its own job, with its own steps and logs, and reusing the existing workflows as they are.
+{{< /alert >}}
 
 ### Consequences
 

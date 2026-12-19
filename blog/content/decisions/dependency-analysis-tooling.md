@@ -31,7 +31,9 @@ We also need to keep third-party dependencies up to date and flag known vulnerab
 
 ## Decision Outcome
 
+{{< alert icon="check" >}}
 Chosen option: **Adopt Knip, Dependency Cruiser and Dependabot**.
+{{< /alert >}}
 
 The three tools provide complementary capabilities with minimal overlap:
 - **Knip** detects unused files, exports, dependencies, and configuration, helping remove dead code and unnecessary packages.

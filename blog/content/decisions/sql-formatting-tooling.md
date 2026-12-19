@@ -86,7 +86,9 @@ Continue writing SQL manually, relying on individual editor plugins for formatti
 
 ## Decision Outcome
 
+{{< alert icon="check" >}}
 Chosen option: **sqruff**, because the project appeals to us, the Rust-based approach aligns with our interest in exploring performant tooling, and it covers our core needs. Both sqruff and sqlfluff require adding a non-Node.js runtime to the app toolchain. Using `uvx` with Moon tasks lets us run sqruff without polluting the app's direct dependencies.
+{{< /alert >}}
 
 ## More Information
 
