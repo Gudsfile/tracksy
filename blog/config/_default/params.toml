@@ -1,4 +1,5 @@
 colorScheme = "tracksy"
+# defaultAppearance and autoSwitchAppearance are no longer read, see assets/js/appearance.js.
 defaultAppearance = "light"
 autoSwitchAppearance = true
 enableSearch = true
