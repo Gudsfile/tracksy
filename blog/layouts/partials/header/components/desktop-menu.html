@@ -1,6 +1,10 @@
 {{/* Copy of Blowfish's layouts/partials/header/components/desktop-menu.html (v3.12.0).
-     The only change: a main menu link that leaves the site says so in its name,
-     "(opens in a new tab)", like the app's links. Re-sync on theme upgrades. */}}
+     The only changes:
+     - a main menu link that leaves the site says so in its name, "(opens in a new tab)",
+       like the app's links;
+     - a GitHub button between the menu links and the theme button, so the header reads
+       links, GitHub, theme, search.
+     The theme has no hook there. Re-sync on theme upgrades. */}}
 <nav aria-label="{{ i18n "nav.main_menu" }}" class="flex items-center gap-x-5 h-12">
   {{ if .Site.Menus.main }}
     {{ range .Site.Menus.main }}
@@ -12,6 +16,16 @@
   {{ if .Site.Params.enableA11y | default false }}
     {{ partial "header/components/a11y.html" (dict "prefix" "desktop-") }}
   {{ end }}
+
+  <a
+    href="https://github.com/Gudsfile/tracksy"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Tracksy on GitHub"
+    title="Tracksy on GitHub"
+    class="flex items-center text-sm bf-icon-color-hover">
+    {{ partial "icon.html" "github" }}
+  </a>
 
   {{ if .Site.Params.footer.showAppearanceSwitcher | default false }}
     <div class="flex items-center">

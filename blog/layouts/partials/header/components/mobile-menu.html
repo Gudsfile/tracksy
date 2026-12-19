@@ -1,36 +1,14 @@
 {{/* Copy of Blowfish's layouts/partials/header/components/mobile-menu.html (v3.12.0).
-     The only change: a main menu link that leaves the site says so in its name,
-     "(opens in a new tab)", like the app's links. Re-sync on theme upgrades. */}}
+     The only changes:
+     - a main menu link that leaves the site says so in its name, "(opens in a new tab)",
+       like the app's links;
+     - for the same order as on desktop (links, GitHub, theme, search): the menu button and
+       its dialog come first, then a GitHub button, then the theme and search buttons.
+     The theme has no hook there. Re-sync on theme upgrades. */}}
 {{ $mobileMenuStyle := .Site.Params.header.mobileMenuStyle | default "fullscreen" }}
 <div class="mobile-header-row relative flex items-center h-14 gap-4">
   {{ if hugo.IsMultilingual }}
     {{ partial "header/components/translations.html" . }}
-  {{ end }}
-
-  {{ if .Site.Params.footer.showAppearanceSwitcher | default false }}
-    <button
-      id="appearance-switcher-mobile"
-      type="button"
-      aria-label="{{ i18n "footer.dark_appearance" }}"
-      title="{{ i18n "footer.dark_appearance" }}"
-      class="flex items-center justify-center text-neutral-900 hover:text-primary-600 dark:text-neutral-200 dark:hover:text-primary-400">
-      <div class="dark:hidden">
-        {{ partial "icon.html" "moon" }}
-      </div>
-      <div class="hidden dark:block">
-        {{ partial "icon.html" "sun" }}
-      </div>
-    </button>
-  {{ end }}
-
-  {{ if .Site.Params.enableSearch | default false }}
-    <button
-      id="search-button-mobile"
-      aria-label="{{ i18n "search.open_button_title" }}"
-      class="flex items-center justify-center bf-icon-color-hover"
-      title="{{ i18n "search.open_button_title" }}">
-      {{ partial "icon.html" "search" }}
-    </button>
   {{ end }}
 
   {{ if or
@@ -82,6 +60,43 @@
       </nav>
     </div>
   {{ end }}
+
+  <a
+    href="https://github.com/Gudsfile/tracksy"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Tracksy on GitHub"
+    title="Tracksy on GitHub"
+    class="flex items-center justify-center bf-icon-color-hover">
+    {{ partial "icon.html" "github" }}
+  </a>
+
+  {{ if .Site.Params.footer.showAppearanceSwitcher | default false }}
+    <button
+      id="appearance-switcher-mobile"
+      type="button"
+      aria-label="{{ i18n "footer.dark_appearance" }}"
+      title="{{ i18n "footer.dark_appearance" }}"
+      class="flex items-center justify-center text-neutral-900 hover:text-primary-600 dark:text-neutral-200 dark:hover:text-primary-400">
+      <div class="dark:hidden">
+        {{ partial "icon.html" "moon" }}
+      </div>
+      <div class="hidden dark:block">
+        {{ partial "icon.html" "sun" }}
+      </div>
+    </button>
+  {{ end }}
+
+  {{ if .Site.Params.enableSearch | default false }}
+    <button
+      id="search-button-mobile"
+      aria-label="{{ i18n "search.open_button_title" }}"
+      class="flex items-center justify-center bf-icon-color-hover"
+      title="{{ i18n "search.open_button_title" }}">
+      {{ partial "icon.html" "search" }}
+    </button>
+  {{ end }}
+
 </div>
 
 {{ define "mobile-main-menu" }}
