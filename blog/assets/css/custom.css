@@ -98,3 +98,18 @@ body {
     -webkit-text-fill-color: transparent;
   }
 }
+
+/* Post cards (article-link/card.html), like the app's cards:
+   rounded-2xl, backdrop-blur-md (12px), white / slate-900 at 80%, gray-300 at 60% / slate-700 at 50% border. */
+.article-link--card {
+  border-radius: 1rem;
+  border-color: rgba(209, 213, 219, 0.6);
+  background-color: #ffffff;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.dark .article-link--card {
+  border-color: rgba(51, 65, 85, 0.5);
+  background-color: rgba(15, 23, 42, 0.8);
+}

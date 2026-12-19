@@ -6,7 +6,6 @@ enableCodeCopy = true
 firebase = { }
 fathomAnalytics = { }
 verification = { }
-defaultFeaturedImage = "tracksy-blog.png"
 highlightCurrentMenuArea = true
 smartTOC = true
 mainSections = ["articles", "decisions", "specs"]
@@ -27,7 +26,7 @@ showRecent = true
 showRecentItems = "5"
 showMoreLink = false
 showMoreLinkDest = "https://github.com/Gudsfile/tracksy"
-cardView = false
+cardView = true
 cardViewScreenWidth = false
 layoutBackgroundBlur = false
 
