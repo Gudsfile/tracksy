@@ -53,11 +53,7 @@ showSummary = true
 sharingLinks = [
   "linkedin",
   "bluesky",
-  "reddit",
   "mastodon",
-  "twitter",
-  "whatsapp",
-  "telegram",
   "email"
 ]
 showRelatedContent = false
