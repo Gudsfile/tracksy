@@ -11,6 +11,10 @@ const GITHUB_ICON_PATH =
 
 // Scroll distance over which the background fades in, as in Blowfish's background-blur.js
 const FADE_DISTANCE = 300
+// The blog's page container (Blowfish baseof.html body): shared by the header and the footer
+export const PAGE_CONTAINER_CLASS =
+    'm-auto w-full max-w-7xl px-6 sm:px-14 md:px-24 lg:px-32 leading-7'
+
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 const prefersReducedMotion = () =>
@@ -64,7 +68,7 @@ export function Header() {
                     style={{ opacity: backgroundOpacity }}
                     className="absolute inset-0 bg-gray-50/80 dark:bg-slate-950/80 backdrop-blur-2xl shadow-2xl"
                 />
-                <div className="relative m-auto max-w-7xl px-6 sm:px-14 md:px-24 lg:px-32 leading-7">
+                <div className={`relative ${PAGE_CONTAINER_CLASS}`}>
                     <div className="flex items-center w-full gap-2 p-1 pl-0">
                         <a
                             href={import.meta.env.BASE_URL}
@@ -86,10 +90,10 @@ export function Header() {
                                 href={BLOG_URL}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                aria-label="Blog (opens in a new tab)"
+                                aria-label="Read the blog (opens in a new tab)"
                                 className={`${HEADER_ITEM_CLASS} text-sm font-medium`}
                             >
-                                Blog
+                                Read the blog
                                 <span aria-hidden="true" className="ms-1">
                                     ↗
                                 </span>

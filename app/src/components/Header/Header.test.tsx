@@ -31,7 +31,7 @@ describe('Header', () => {
     it('opens the blog in a new tab and says so', () => {
         render(<Header />)
         const blog = screen.getByRole('link', {
-            name: 'Blog (opens in a new tab)',
+            name: 'Read the blog (opens in a new tab)',
         })
         expect(blog.getAttribute('href')).toBe(BLOG_URL)
         expect(blog.getAttribute('target')).toBe('_blank')
@@ -50,7 +50,7 @@ describe('Header', () => {
         const menu = screen.getByRole('navigation', { name: 'Main menu' })
         const items = Array.from(menu.children)
         expect(items.map((item) => item.getAttribute('aria-label'))).toEqual([
-            'Blog (opens in a new tab)',
+            'Read the blog (opens in a new tab)',
             'Tracksy on GitHub',
             expect.stringMatching(/^Current theme: /),
         ])
