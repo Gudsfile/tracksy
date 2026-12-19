@@ -1,6 +1,7 @@
 import { ThemeProvider } from '../hooks/ThemeContext'
 import { TracksyWrapper } from './TracksyWrapper'
-import { BLOG_URL, GITHUB_URL, Header } from './Header/Header'
+import { Footer } from './Footer/Footer'
+import { Header } from './Header/Header'
 
 export function App() {
     return (
@@ -23,25 +24,7 @@ export function App() {
                     </div>
                 </div>
 
-                <footer className="relative z-10 pb-6 text-center text-sm text-gray-400 dark:text-slate-500">
-                    <a
-                        href={GITHUB_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:text-gray-600 dark:hover:text-slate-300 transition-colors"
-                    >
-                        Music stats made with ❤️ & 🔐 · View on GitHub
-                    </a>
-                    {' · '}
-                    <a
-                        href={BLOG_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:text-gray-600 dark:hover:text-slate-300 transition-colors"
-                    >
-                        Blog
-                    </a>
-                </footer>
+                <Footer />
             </div>
         </ThemeProvider>
     )
