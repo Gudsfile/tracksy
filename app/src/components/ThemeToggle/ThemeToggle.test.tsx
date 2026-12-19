@@ -60,4 +60,9 @@ describe('ThemeToggle', () => {
             'Current theme: Light. Click to change theme.'
         )
     })
+
+    it('should be a plain button that submits no form', () => {
+        renderWithTheme('light', 'light')
+        expect(screen.getByRole('button').getAttribute('type')).toBe('button')
+    })
 })

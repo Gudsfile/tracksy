@@ -1,18 +1,12 @@
 import { ThemeProvider } from '../hooks/ThemeContext'
 import { TracksyWrapper } from './TracksyWrapper'
-import { ThemeToggle } from './ThemeToggle/ThemeToggle'
-
-const GITHUB_URL = 'https://github.com/Gudsfile/tracksy'
-const BLOG_URL = 'https://gudsfile.github.io/tracksy/blog/'
+import { BLOG_URL, GITHUB_URL, Header } from './Header/Header'
 
 export function App() {
     return (
         <ThemeProvider>
             <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-slate-950 relative transition-colors duration-300">
-                {/* Theme toggle button */}
-                <div className="absolute top-6 right-6 z-50">
-                    <ThemeToggle />
-                </div>
+                <Header />
 
                 {/* Main content area */}
                 <div className="flex flex-1 items-center justify-center px-4 relative z-10">
