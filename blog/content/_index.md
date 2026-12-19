@@ -1,6 +1,6 @@
 ---
 title: "Welcome to Tracksy's blog 🎉"
-description: "This is a demo of adding content to the homepage."
+description: "Engineering notes and stories from Tracksy, the privacy-first music streaming data visualization tool."
 ---
 
-This blog aims to share insights, updates, and stories about Tracksy, our journey, and the broader tech landscape. Stay tuned for regular posts on various topics related to our work and interests!
+This blog shares articles about Tracksy, the privacy-first music streaming data visualization tool. It also publishes the project's architectural decisions (ADRs) and feature specifications.
