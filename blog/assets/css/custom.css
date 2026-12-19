@@ -65,6 +65,13 @@ body {
   background-color: rgb(2 6 23 / 0.8); /* slate-950 */
 }
 
+/* Header logo (the duck, assets/duck.svg, inlined by header/basic.html): 2.5rem instead of
+   the theme's 5rem, in proportion with the site title next to it. */
+.main-menu .logo svg {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
 /* Tracksy wordmark on the homepage (layouts/partials/home/custom.html), like the app's
    title (text-4xl md:text-5xl font-bold drop-shadow-sm, centred): system font, bold, brand
    gradient clipped to the text where supported, plain brand violet elsewhere. */
