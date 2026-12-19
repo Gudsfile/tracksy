@@ -25,6 +25,33 @@ describe('RaceControlBar', () => {
         expect(dates.length).toBeGreaterThanOrEqual(2)
     })
 
+    it('formats start and end labels with the given date format', () => {
+        render(
+            <RaceControlBar
+                {...defaultProps}
+                dateFormat={{ month: 'short', timeZone: 'UTC' }}
+            />
+        )
+
+        expect(screen.queryByText(/2024/)).toBeNull()
+        expect(
+            screen.getByText(
+                new Date(startTs).toLocaleDateString(undefined, {
+                    month: 'short',
+                    timeZone: 'UTC',
+                })
+            )
+        ).toBeDefined()
+        expect(
+            screen.getByText(
+                new Date(endTs).toLocaleDateString(undefined, {
+                    month: 'short',
+                    timeZone: 'UTC',
+                })
+            )
+        ).toBeDefined()
+    })
+
     it('renders all speed buttons', () => {
         render(<RaceControlBar {...defaultProps} />)
 
