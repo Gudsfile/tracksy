@@ -54,3 +54,37 @@ body {
 .dark .adr-status-superseded {
   color: rgb(var(--color-neutral-300));
 }
+
+/* Tracksy wordmark on the homepage (layouts/partials/home/custom.html), like the app's
+   title (text-4xl md:text-5xl font-bold drop-shadow-sm, centred): system font, bold, brand
+   gradient clipped to the text where supported, plain brand violet elsewhere. */
+.tracksy-wordmark-header {
+  text-align: center;
+}
+
+.tracksy-wordmark {
+  display: inline-block;
+  font-family: system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 2.25rem;
+  line-height: 2.5rem;
+  color: #8b5cf6;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.15));
+}
+
+@media (min-width: 768px) {
+  .tracksy-wordmark {
+    font-size: 3rem;
+    line-height: 1;
+  }
+}
+
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .tracksy-wordmark {
+    background-image: linear-gradient(135deg, #8b5cf6, #3b82f6, #06b6d4);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+}
