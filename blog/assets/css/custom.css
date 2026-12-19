@@ -55,6 +55,16 @@ body {
   color: rgb(var(--color-neutral-300));
 }
 
+/* Frosted header (header/fixed.html, #menu-blur fades in on scroll): the page background
+   at 80% behind the blur, so the header doesn't show as a lighter or coloured band. */
+#menu-blur {
+  background-color: rgb(249 250 251 / 0.8); /* gray-50 */
+}
+
+.dark #menu-blur {
+  background-color: rgb(2 6 23 / 0.8); /* slate-950 */
+}
+
 /* Tracksy wordmark on the homepage (layouts/partials/home/custom.html), like the app's
    title (text-4xl md:text-5xl font-bold drop-shadow-sm, centred): system font, bold, brand
    gradient clipped to the text where supported, plain brand violet elsewhere. */
