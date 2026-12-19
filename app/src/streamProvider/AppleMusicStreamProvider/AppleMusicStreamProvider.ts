@@ -6,6 +6,16 @@ import type { AppleMusicRawRecord } from './types'
 const TMP_FILE_NAME = '_apple_music_tmp.csv'
 
 export class AppleMusicStreamProvider extends StreamProvider<AppleMusicRawRecord> {
+    protected override readonly requiredFields = [
+        'Media Type',
+        'Song Name',
+        'Event Start Timestamp',
+        'Play Duration Milliseconds',
+        'Container Origin Type',
+        'Album Name',
+        'Device Type',
+    ]
+
     readonly name = 'apple-music'
     readonly displayName = 'Apple Music'
     readonly acceptedFormats = 'ZIP/CSV'
