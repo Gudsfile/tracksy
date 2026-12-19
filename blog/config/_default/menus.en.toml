@@ -14,6 +14,6 @@ pageRef = "specs"
 weight = 30
 
 [[main]]
-name = "Try Tracksy"
+name = "Try the app"
 url = "https://gudsfile.github.io/tracksy/"
 weight = 40
