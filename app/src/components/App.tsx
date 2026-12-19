@@ -2,6 +2,9 @@ import { ThemeProvider } from '../hooks/ThemeContext'
 import { TracksyWrapper } from './TracksyWrapper'
 import { ThemeToggle } from './ThemeToggle/ThemeToggle'
 
+const GITHUB_URL = 'https://github.com/Gudsfile/tracksy'
+const BLOG_URL = 'https://gudsfile.github.io/tracksy/blog/'
+
 export function App() {
     return (
         <ThemeProvider>
@@ -28,12 +31,21 @@ export function App() {
 
                 <footer className="relative z-10 pb-6 text-center text-sm text-gray-400 dark:text-slate-500">
                     <a
-                        href="https://github.com/Gudsfile/tracksy"
+                        href={GITHUB_URL}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="hover:text-gray-600 dark:hover:text-slate-300 transition-colors"
                     >
                         Music stats made with ❤️ & 🔐 · View on GitHub
+                    </a>
+                    {' · '}
+                    <a
+                        href={BLOG_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-gray-600 dark:hover:text-slate-300 transition-colors"
+                    >
+                        Blog
                     </a>
                 </footer>
             </div>
