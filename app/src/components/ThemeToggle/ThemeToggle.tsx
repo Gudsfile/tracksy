@@ -45,13 +45,16 @@ export function ThemeToggle() {
 
     const config = THEME_CONFIG[theme]
     const label = config.label(systemTheme)
+    const nextTheme = cycleTheme(theme)
+    // The labels name the system theme from the OS preference ("System (dark)"), like the blog's
+    const nextLabel = THEME_CONFIG[nextTheme].label(systemTheme)
 
     return (
         <button
             type="button"
-            onClick={() => setTheme(cycleTheme(theme))}
+            onClick={() => setTheme(nextTheme)}
             className={HEADER_ITEM_CLASS}
-            aria-label={`Current theme: ${label}. Click to change theme.`}
+            aria-label={`Current theme: ${label}. Click to change to ${nextLabel}.`}
             title={label}
         >
             <Icon path={config.icon} />
