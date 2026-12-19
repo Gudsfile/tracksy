@@ -15,7 +15,7 @@ layout = "fixed"
 
 [footer]
 showCopyright = true
-showThemeAttribution = true
+showThemeAttribution = false
 showAppearanceSwitcher = true
 showScrollToTop = true
 showMenu = false
