@@ -9,6 +9,7 @@ verification = { }
 defaultFeaturedImage = "tracksy-blog.png"
 highlightCurrentMenuArea = true
 smartTOC = true
+mainSections = ["articles", "decisions", "specs"]
 
 [header]
 layout = "fixed"
