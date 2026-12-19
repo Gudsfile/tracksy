@@ -22,7 +22,7 @@ showScrollToTop = true
 showMenu = false
 
 [homepage]
-layout = "page"
+layout = "custom"
 showRecent = true
 showRecentItems = "5"
 showMoreLink = false
