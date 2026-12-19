@@ -84,6 +84,9 @@ import '../styles/global.css'
     html {
         font-family: system-ui, sans-serif;
         min-height: 100vh;
+        /* Height of the fixed header (components/Header/Header.tsx, h-14): anchors and
+           focused elements scroll into view below it */
+        scroll-padding-top: 3.5rem;
     }
 
     /* Add subtle background pattern for visual interest */

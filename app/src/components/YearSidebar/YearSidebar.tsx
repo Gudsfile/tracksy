@@ -48,7 +48,7 @@ export function YearSidebar({ value, onChange, min, max }: YearSidebarProps) {
             className={
                 isFloating
                     ? 'fixed top-24 left-8 z-40 w-32 max-h-[calc(100vh-7rem)]'
-                    : 'sticky top-2 z-40 mb-4'
+                    : 'sticky top-16 z-40 mb-4'
             }
         >
             <nav

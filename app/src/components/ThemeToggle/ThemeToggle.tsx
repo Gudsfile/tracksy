@@ -1,6 +1,7 @@
 import { useContext } from 'react'
 import { ThemeContext } from '../../hooks/ThemeContext'
 import { THEMES, type Theme } from '../../hooks/theme.constants'
+import { HEADER_ITEM_CLASS } from '../Header/headerItemClass'
 
 const THEME_CONFIG = {
     system: {
@@ -19,7 +20,8 @@ const THEME_CONFIG = {
 
 const Icon = ({ path }: { path: string }) => (
     <svg
-        className="w-5 h-5"
+        aria-hidden="true"
+        className="w-3.5 h-3.5"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -46,8 +48,9 @@ export function ThemeToggle() {
 
     return (
         <button
+            type="button"
             onClick={() => setTheme(cycleTheme(theme))}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 dark:bg-slate-800/50 backdrop-blur-md p-1.5 rounded-2xl shadow-lg border border-gray-300/60 dark:border-slate-700/50 max-w-md mx-auto text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors duration-200"
+            className={HEADER_ITEM_CLASS}
             aria-label={`Current theme: ${label}. Click to change theme.`}
             title={label}
         >
