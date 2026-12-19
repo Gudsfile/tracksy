@@ -7,6 +7,7 @@ title = "Tracksy's Blog"
 displayName = "EN"
 isoCode = "en"
 rtl = false
+copyright = "Music stats • made with ❤️ & 🔐 • [view on GitHub](https://github.com/Gudsfile/tracksy) · [try Tracksy](https://gudsfile.github.io/tracksy/)"
 description = "Engineering notes and stories from Tracksy, the privacy-first music streaming data visualization tool."
 dateFormat = "2 January 2006"
 logo = "tracksy-blog.png"
