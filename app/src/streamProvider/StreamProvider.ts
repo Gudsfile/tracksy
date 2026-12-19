@@ -27,16 +27,15 @@ export abstract class StreamProvider<TRawData = unknown> {
 
     protected readonly requiredFields: readonly string[] = []
 
-    private validateExportShape(rawData: TRawData[]): void {
+    private validateExportShape(rawData: TRawData[], fileName: string): void {
         // A genuinely empty export has no row keys to inspect.
         if (rawData.length === 0 || this.requiredFields.length === 0) return
 
+        // Check columns across the file; per-row values are validated later.
         const missing = new Set(this.requiredFields)
         for (const row of rawData) {
             if (typeof row !== 'object' || row === null || Array.isArray(row)) {
-                throw new InvalidExportError(
-                    `${this.displayName} export contains a row that is not a record. Check that you selected the correct export.`
-                )
+                throw new InvalidExportError(this.displayName, fileName)
             }
             for (const field of missing) {
                 if (Object.hasOwn(row, field)) missing.delete(field)
@@ -44,9 +43,9 @@ export abstract class StreamProvider<TRawData = unknown> {
         }
 
         if (missing.size > 0) {
-            throw new InvalidExportError(
-                `${this.displayName} export is missing required fields: ${[...missing].join(', ')}. Check that you selected the correct export.`
-            )
+            throw new InvalidExportError(this.displayName, fileName, [
+                ...missing,
+            ])
         }
     }
 
@@ -106,7 +105,7 @@ export abstract class StreamProvider<TRawData = unknown> {
     async processFile(file: File): Promise<StreamRecord[]> {
         const start = performance.now()
         const rawData = await this.readFile(file)
-        this.validateExportShape(rawData)
+        this.validateExportShape(rawData, file.name)
         const transformedData = this.transform(rawData)
         const validatedData = this.validate(transformedData)
         const filteredData = this.filter(validatedData)

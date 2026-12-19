@@ -12,6 +12,7 @@ export class JellyFinStreamProvider extends StreamProvider<JellyFinRawRecord> {
         'ItemType',
         'ItemName',
         'PlayDuration',
+        'ClientName',
     ]
 
     readonly name = 'jellyfin'

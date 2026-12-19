@@ -10,7 +10,13 @@ export const UPLOAD_ERROR = {
 } as const
 
 export function getUserMessage(error: unknown): string {
-    if (error instanceof InvalidExportError) return error.message
+    if (error instanceof InvalidExportError) {
+        const details =
+            error.missingFields.length > 0
+                ? `is missing required fields: ${error.missingFields.join(', ')}`
+                : 'contains a row that is not a record'
+        return `${error.provider} export "${error.fileName}" ${details}. The export format may have changed. Please open an issue.`
+    }
     const msg = error instanceof Error ? error.message : ''
     if (msg === UPLOAD_ERROR.UNSUPPORTED_CONTENT_TYPE)
         return `Unsupported file type. Supported: ${getSupportedProviderNames().join(', ')}.`

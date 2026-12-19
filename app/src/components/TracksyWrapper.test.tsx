@@ -133,12 +133,15 @@ it('should show error banner when insertFilesInDatabase rejects', async () => {
     })
 })
 
-it('names the missing Spotify field before writing any upload data', async () => {
+it('names the bad file and writes nothing when a second Spotify export is malformed', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const query = vi.fn()
+    const query = vi
+        .fn()
+        .mockRejectedValue(new Error('unexpected database write'))
+    const insertArrowTable = vi.fn()
     vi.spyOn(db, 'getDB').mockResolvedValue({
         db: vi.fn(),
-        conn: { query },
+        conn: { query, insertArrowTable },
     } as unknown as Awaited<ReturnType<typeof db.getDB>>)
 
     render(
@@ -149,27 +152,40 @@ it('names the missing Spotify field before writing any upload data', async () =>
         />
     )
     const input = await screen.findByLabelText('upload file')
-    const content = JSON.stringify([
-        {
-            spotify_track_uri: 'spotify:track:123',
-            master_metadata_track_name: 'Track',
-            master_metadata_album_artist_name: 'Artist',
-            ts: '2024-01-01T00:00:00Z',
-            ms_played: 65000,
-        },
-    ])
-    const file = new File([content], 'Streaming_History_Audio_2024.json', {
-        type: 'application/json',
+    const incomplete = {
+        spotify_track_uri: 'spotify:track:123',
+        master_metadata_track_name: 'Track',
+        master_metadata_album_artist_name: 'Artist',
+        ts: '2024-01-01T00:00:00Z',
+        ms_played: 65000,
+    }
+    function spotifyFile(name: string, row: object): File {
+        const content = JSON.stringify([row])
+        const file = new File([content], name, { type: 'application/json' })
+        // jsdom does not yet implement Blob.text().
+        Object.defineProperty(file, 'text', { value: async () => content })
+        return file
+    }
+    const valid = spotifyFile('Streaming_History_Audio_2024_0.json', {
+        ...incomplete,
+        master_metadata_album_album_name: 'Album',
     })
-    // jsdom does not yet implement Blob.text().
-    Object.defineProperty(file, 'text', { value: async () => content })
-    fireEvent.change(input, { target: { files: [file] } })
+    const invalid = spotifyFile(
+        'Streaming_History_Audio_2024_1.json',
+        incomplete
+    )
+    await expect(
+        streamProvider.detectProvider(valid)?.processFile(valid)
+    ).resolves.toHaveLength(1)
+    fireEvent.change(input, { target: { files: [valid, invalid] } })
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain(
-        'Spotify export is missing required fields: master_metadata_album_album_name.'
+        'Spotify export "Streaming_History_Audio_2024_1.json" is missing required fields: master_metadata_album_album_name.'
     )
+    expect(alert.textContent).toContain('Please open an issue.')
     expect(query).not.toHaveBeenCalled()
+    expect(insertArrowTable).not.toHaveBeenCalled()
     await act(async () => {
         fireEvent.click(alert)
     })

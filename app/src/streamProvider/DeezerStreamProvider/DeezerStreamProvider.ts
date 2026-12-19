@@ -14,6 +14,8 @@ export class DeezerStreamProvider extends StreamProvider<DeezerRawStreamRecord> 
         'Artist',
         'Album Title',
         'Listening Time',
+        'IP Address',
+        'Platform Name',
     ]
 
     name = 'deezer'

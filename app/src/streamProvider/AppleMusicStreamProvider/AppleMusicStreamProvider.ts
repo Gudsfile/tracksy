@@ -12,6 +12,8 @@ export class AppleMusicStreamProvider extends StreamProvider<AppleMusicRawRecord
         'Event Start Timestamp',
         'Play Duration Milliseconds',
         'Container Origin Type',
+        'Album Name',
+        'Device Type',
     ]
 
     readonly name = 'apple-music'
