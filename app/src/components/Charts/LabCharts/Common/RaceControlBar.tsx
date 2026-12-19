@@ -1,3 +1,8 @@
+const DEFAULT_DATE_FORMAT: Intl.DateTimeFormatOptions = {
+    year: 'numeric',
+    month: 'short',
+}
+
 export type RaceControlBarProps = {
     frameCount: number
     startTs: number
@@ -8,6 +13,7 @@ export type RaceControlBarProps = {
     onFrameChange: (idx: number) => void
     onSpeedChange: (speed: number) => void
     onPlayPause: () => void
+    dateFormat?: Intl.DateTimeFormatOptions
 }
 
 export function RaceControlBar({
@@ -20,6 +26,7 @@ export function RaceControlBar({
     onFrameChange,
     onSpeedChange,
     onPlayPause,
+    dateFormat = DEFAULT_DATE_FORMAT,
 }: RaceControlBarProps) {
     const atEnd = currentFrameIdx >= frameCount - 1
 
@@ -27,10 +34,10 @@ export function RaceControlBar({
         <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 w-full bg-gray-100 dark:bg-slate-800/80 rounded-lg p-1 border border-gray-300/30">
             <div className="flex items-center gap-2 flex-1 min-w-0 px-1">
                 <span className="text-xs text-gray-500 dark:text-gray-400 font-mono select-none shrink-0">
-                    {new Date(startTs).toLocaleDateString(undefined, {
-                        year: 'numeric',
-                        month: 'short',
-                    })}
+                    {new Date(startTs).toLocaleDateString(
+                        undefined,
+                        dateFormat
+                    )}
                 </span>
                 <input
                     type="range"
@@ -42,10 +49,7 @@ export function RaceControlBar({
                     className="flex-1 h-1.5 bg-gray-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500 min-w-0"
                 />
                 <span className="text-xs text-gray-500 dark:text-gray-400 font-mono select-none shrink-0">
-                    {new Date(endTs).toLocaleDateString(undefined, {
-                        year: 'numeric',
-                        month: 'short',
-                    })}
+                    {new Date(endTs).toLocaleDateString(undefined, dateFormat)}
                 </span>
             </div>
 
