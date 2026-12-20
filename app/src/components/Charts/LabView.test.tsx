@@ -141,6 +141,7 @@ it('renders all Charts', async () => {
         name: /All-Time Top 10 Artists Evolution/,
     })
     await screen.findByRole('heading', { name: /Top 10 Race/ })
+    await screen.findByRole('heading', { name: /Top 10 Billboard/ })
     await screen.findByRole('heading', { name: /Year Race/ })
     await screen.findByRole('heading', { name: /Listening Bingo/ })
 })

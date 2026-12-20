@@ -88,6 +88,8 @@ export function LabView() {
                         <StreamVariety year={debouncedYear} />
                         <StreamDiscovery year={debouncedYear} />
                         <Top10Race year={debouncedYear} />
+                        <Top10BillboardRace year={debouncedYear} />
+                        <AllTimeTop10Evolution year={debouncedYear} />
                         <ListeningStreaks
                             year={debouncedYear}
                             isLatestYear={isLatestYear}
@@ -111,8 +113,6 @@ export function LabView() {
                 </p>
 
                 <div className="flex flex-col gap-4">
-                    <AllTimeTop10Evolution year={debouncedYear} />
-                    <Top10BillboardRace year={debouncedYear} />
                     <SessionAnalysisDetailed year={debouncedYear} />
                 </div>
             </section>
