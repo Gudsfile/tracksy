@@ -31,7 +31,7 @@
         "eslint-plugin-astro": "^1.7.0",
         "eslint-plugin-import": "^2.32.0",
         "jsdom": "^31.3.0",
-        "knip": "^6.56.0",
+        "knip": "^6.56.2",
         "prettier": "^3.10.3",
         "prettier-plugin-astro": "^1.1.2",
         "vite-plugin-static-copy": "^4.1.1",
