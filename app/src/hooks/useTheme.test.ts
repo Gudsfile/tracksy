@@ -142,4 +142,71 @@ describe('useTheme', () => {
         })
         expect(result.current.theme).toBe('system')
     })
+
+    it('should follow OS preference changes while the page is open', () => {
+        let listener: ((event: MediaQueryListEvent) => void) | undefined
+        Object.defineProperty(window, 'matchMedia', {
+            writable: true,
+            value: vi.fn().mockImplementation((query) => ({
+                matches: false,
+                media: query,
+                addEventListener: (
+                    _: string,
+                    handler: (event: MediaQueryListEvent) => void
+                ) => {
+                    listener = handler
+                },
+                removeEventListener: vi.fn(),
+            })),
+        })
+        const { result } = renderHook(() => useTheme())
+        expect(result.current.effectiveTheme).toBe('light')
+
+        act(() => listener?.({ matches: true } as MediaQueryListEvent))
+
+        expect(result.current.systemTheme).toBe('dark')
+        expect(result.current.effectiveTheme).toBe('dark')
+        expect(document.documentElement.classList.contains('dark')).toBe(true)
+
+        // An explicit choice is kept, the system theme is still followed
+        act(() => result.current.setTheme('dark'))
+        act(() => listener?.({ matches: false } as MediaQueryListEvent))
+        expect(result.current.systemTheme).toBe('light')
+        expect(result.current.effectiveTheme).toBe('dark')
+        expect(document.documentElement.classList.contains('dark')).toBe(true)
+    })
+
+    it('should stop listening to OS preference changes on unmount', () => {
+        const addEventListener = vi.fn()
+        const removeEventListener = vi.fn()
+        Object.defineProperty(window, 'matchMedia', {
+            writable: true,
+            value: vi.fn().mockImplementation((query) => ({
+                matches: false,
+                media: query,
+                addEventListener,
+                removeEventListener,
+            })),
+        })
+        const { unmount } = renderHook(() => useTheme())
+        expect(addEventListener).toHaveBeenCalledTimes(1)
+        const [event, handler] = addEventListener.mock.calls[0]
+        expect(event).toBe('change')
+
+        unmount()
+
+        expect(removeEventListener).toHaveBeenCalledWith('change', handler)
+    })
+
+    it('should use the light system theme without matchMedia', () => {
+        Object.defineProperty(window, 'matchMedia', {
+            writable: true,
+            value: undefined,
+        })
+        const { result } = renderHook(() => useTheme())
+
+        expect(result.current.systemTheme).toBe('light')
+        expect(result.current.effectiveTheme).toBe('light')
+        expect(document.documentElement.classList.contains('dark')).toBe(false)
+    })
 })

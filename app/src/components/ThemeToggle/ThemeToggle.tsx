@@ -6,7 +6,7 @@ import { HEADER_ITEM_CLASS } from '../Header/headerItemClass'
 const THEME_CONFIG = {
     system: {
         icon: 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
-        label: (effectiveTheme: string) => `System (${effectiveTheme})`,
+        label: (systemTheme: string) => `System (${systemTheme})`,
     },
     dark: {
         icon: 'M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z',
@@ -41,10 +41,10 @@ const cycleTheme = (current: Theme): Theme => {
 }
 
 export function ThemeToggle() {
-    const { theme, setTheme, effectiveTheme } = useContext(ThemeContext)
+    const { theme, setTheme, systemTheme } = useContext(ThemeContext)
 
     const config = THEME_CONFIG[theme]
-    const label = config.label(effectiveTheme)
+    const label = config.label(systemTheme)
 
     return (
         <button
