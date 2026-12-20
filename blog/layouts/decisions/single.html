@@ -1,6 +1,7 @@
 {{/* Copy of Blowfish's layouts/_default/single.html (v3.12.0) for the decisions section.
      The only change is the ADR status badge under the title: the theme has no hook there.
-     Re-sync this file when upgrading the theme. */}}
+     Re-sync this file when upgrading the theme.
+     Blowfish: MIT License, Copyright (c) 2022 Nuno Coração, see THIRD_PARTY_NOTICES.md. */}}
 {{ define "main" }}
   {{ .Scratch.Set "scope" "single" }}
   {{ $showReadingProgress := site.Params.article.showReadingProgress | default false }}
