@@ -143,7 +143,9 @@ body {
 /* Theme buttons in the header (desktop and mobile), cycling light, dark and system like the
    app (assets/js/appearance.js): the app's three icons (ThemeToggle.tsx, stroke icons from
    Heroicons), for the current choice, in the button's colour. The theme's moon and sun are
-   hidden once the script has set data-tracksy-theme, so without JavaScript they stay. */
+   hidden once the script has set data-tracksy-theme, so without JavaScript they stay.
+   Heroicons v1.0.6 sun, moon and desktop-computer: MIT License,
+   Copyright (c) 2020 Refactoring UI Inc., see THIRD_PARTY_NOTICES.md. */
 html[data-tracksy-theme] #appearance-switcher > div,
 html[data-tracksy-theme] #appearance-switcher-mobile > div {
   display: none;

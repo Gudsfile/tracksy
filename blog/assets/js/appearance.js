@@ -1,6 +1,7 @@
 // Copy of Blowfish's assets/js/appearance.js (v3.12.0), changed to cycle the theme through
 // light, dark and system and to share the choice with the app (see below). The meta,
 // mermaid and logo parts are the theme's. Re-sync on theme upgrades.
+// Blowfish: MIT License, Copyright (c) 2022 Nuno Coração, see THIRD_PARTY_NOTICES.md.
 
 // Tracksy: the theme choice is shared with the app, which runs on the same origin
 // (app/src/hooks/theme.constants.ts and useTheme.ts): key "tracksy-theme", values light,
