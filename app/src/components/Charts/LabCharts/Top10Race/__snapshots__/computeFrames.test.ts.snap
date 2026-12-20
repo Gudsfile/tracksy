@@ -1,0 +1,521 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`computeTop10RaceFrames parity > matches the snapshot for a large generated dataset with ties 1`] = `
+{
+  "entityCount": 2499,
+  "first": {
+    "dateTs": 1577836800000,
+    "maxScore": 2,
+    "top10": [
+      {
+        "label": "Entity 1816",
+        "play_count": 2,
+      },
+      {
+        "label": "Entity 76",
+        "play_count": 2,
+      },
+      {
+        "label": "Entity 186",
+        "play_count": 2,
+      },
+      {
+        "label": "Entity 156",
+        "play_count": 2,
+      },
+      {
+        "label": "Entity 97",
+        "play_count": 2,
+      },
+      {
+        "label": "Entity 1178",
+        "play_count": 2,
+      },
+      {
+        "label": "Entity 86",
+        "play_count": 2,
+      },
+      {
+        "label": "Entity 74",
+        "play_count": 2,
+      },
+      {
+        "label": "Entity 594",
+        "play_count": 2,
+      },
+      {
+        "label": "Entity 774",
+        "play_count": 2,
+      },
+    ],
+  },
+  "last": {
+    "dateTs": 1681430400000,
+    "maxScore": 733,
+    "top10": [
+      {
+        "label": "Entity 0",
+        "play_count": 733,
+      },
+      {
+        "label": "Entity 1",
+        "play_count": 310,
+      },
+      {
+        "label": "Entity 2",
+        "play_count": 266,
+      },
+      {
+        "label": "Entity 3",
+        "play_count": 214,
+      },
+      {
+        "label": "Entity 4",
+        "play_count": 201,
+      },
+      {
+        "label": "Entity 5",
+        "play_count": 201,
+      },
+      {
+        "label": "Entity 8",
+        "play_count": 187,
+      },
+      {
+        "label": "Entity 7",
+        "play_count": 161,
+      },
+      {
+        "label": "Entity 11",
+        "play_count": 143,
+      },
+      {
+        "label": "Entity 9",
+        "play_count": 142,
+      },
+    ],
+  },
+  "middle": {
+    "dateTs": 1629676800000,
+    "maxScore": 354,
+    "top10": [
+      {
+        "label": "Entity 0",
+        "play_count": 354,
+      },
+      {
+        "label": "Entity 1",
+        "play_count": 165,
+      },
+      {
+        "label": "Entity 2",
+        "play_count": 121,
+      },
+      {
+        "label": "Entity 8",
+        "play_count": 115,
+      },
+      {
+        "label": "Entity 3",
+        "play_count": 109,
+      },
+      {
+        "label": "Entity 4",
+        "play_count": 104,
+      },
+      {
+        "label": "Entity 5",
+        "play_count": 92,
+      },
+      {
+        "label": "Entity 6",
+        "play_count": 76,
+      },
+      {
+        "label": "Entity 11",
+        "play_count": 73,
+      },
+      {
+        "label": "Entity 14",
+        "play_count": 68,
+      },
+    ],
+  },
+  "sha256": "f3f286deb09509e7a652c958bdce9e91cd83c7981325e0888c91af1ae2ae2bff",
+}
+`;
+
+exports[`computeTop10RaceFrames parity > matches the snapshot for the seed fixture (albums) 1`] = `
+{
+  "entityColors": Map {
+    "Album A — Artist A" => "bg-blue-500",
+    "Album B — Artist C" => "bg-red-500",
+    "Album A — Artist B" => "bg-green-500",
+  },
+  "frames": [
+    {
+      "dateTs": 1577836800000,
+      "maxScore": 1,
+      "top10": [
+        {
+          "label": "Album A — Artist A",
+          "play_count": 1,
+        },
+        {
+          "label": "Album B — Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1577923200000,
+      "maxScore": 3,
+      "top10": [
+        {
+          "label": "Album A — Artist A",
+          "play_count": 3,
+        },
+        {
+          "label": "Album B — Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1578009600000,
+      "maxScore": 3,
+      "top10": [
+        {
+          "label": "Album A — Artist A",
+          "play_count": 3,
+        },
+        {
+          "label": "Album A — Artist B",
+          "play_count": 2,
+        },
+        {
+          "label": "Album B — Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1609459200000,
+      "maxScore": 3,
+      "top10": [
+        {
+          "label": "Album A — Artist A",
+          "play_count": 3,
+        },
+        {
+          "label": "Album A — Artist B",
+          "play_count": 3,
+        },
+        {
+          "label": "Album B — Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1609545600000,
+      "maxScore": 4,
+      "top10": [
+        {
+          "label": "Album A — Artist B",
+          "play_count": 4,
+        },
+        {
+          "label": "Album A — Artist A",
+          "play_count": 3,
+        },
+        {
+          "label": "Album B — Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1609632000000,
+      "maxScore": 4,
+      "top10": [
+        {
+          "label": "Album A — Artist A",
+          "play_count": 4,
+        },
+        {
+          "label": "Album A — Artist B",
+          "play_count": 4,
+        },
+        {
+          "label": "Album B — Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+  ],
+}
+`;
+
+exports[`computeTop10RaceFrames parity > matches the snapshot for the seed fixture (artists) 1`] = `
+{
+  "entityColors": Map {
+    "Artist A" => "bg-blue-500",
+    "Artist C" => "bg-red-500",
+    "Artist B" => "bg-green-500",
+  },
+  "frames": [
+    {
+      "dateTs": 1577836800000,
+      "maxScore": 1,
+      "top10": [
+        {
+          "label": "Artist A",
+          "play_count": 1,
+        },
+        {
+          "label": "Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1577923200000,
+      "maxScore": 3,
+      "top10": [
+        {
+          "label": "Artist A",
+          "play_count": 3,
+        },
+        {
+          "label": "Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1578009600000,
+      "maxScore": 3,
+      "top10": [
+        {
+          "label": "Artist A",
+          "play_count": 3,
+        },
+        {
+          "label": "Artist B",
+          "play_count": 2,
+        },
+        {
+          "label": "Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1609459200000,
+      "maxScore": 3,
+      "top10": [
+        {
+          "label": "Artist A",
+          "play_count": 3,
+        },
+        {
+          "label": "Artist B",
+          "play_count": 3,
+        },
+        {
+          "label": "Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1609545600000,
+      "maxScore": 4,
+      "top10": [
+        {
+          "label": "Artist B",
+          "play_count": 4,
+        },
+        {
+          "label": "Artist A",
+          "play_count": 3,
+        },
+        {
+          "label": "Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1609632000000,
+      "maxScore": 4,
+      "top10": [
+        {
+          "label": "Artist A",
+          "play_count": 4,
+        },
+        {
+          "label": "Artist B",
+          "play_count": 4,
+        },
+        {
+          "label": "Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+  ],
+}
+`;
+
+exports[`computeTop10RaceFrames parity > matches the snapshot for the seed fixture (tracks) 1`] = `
+{
+  "entityColors": Map {
+    "Track A — Artist A" => "bg-blue-500",
+    "Track C — Artist C" => "bg-red-500",
+    "Track B — Artist B" => "bg-green-500",
+  },
+  "frames": [
+    {
+      "dateTs": 1577836800000,
+      "maxScore": 1,
+      "top10": [
+        {
+          "label": "Track A — Artist A",
+          "play_count": 1,
+        },
+        {
+          "label": "Track C — Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1577923200000,
+      "maxScore": 3,
+      "top10": [
+        {
+          "label": "Track A — Artist A",
+          "play_count": 3,
+        },
+        {
+          "label": "Track C — Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1578009600000,
+      "maxScore": 3,
+      "top10": [
+        {
+          "label": "Track A — Artist A",
+          "play_count": 3,
+        },
+        {
+          "label": "Track B — Artist B",
+          "play_count": 2,
+        },
+        {
+          "label": "Track C — Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1609459200000,
+      "maxScore": 3,
+      "top10": [
+        {
+          "label": "Track A — Artist A",
+          "play_count": 3,
+        },
+        {
+          "label": "Track B — Artist B",
+          "play_count": 3,
+        },
+        {
+          "label": "Track C — Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1609545600000,
+      "maxScore": 4,
+      "top10": [
+        {
+          "label": "Track B — Artist B",
+          "play_count": 4,
+        },
+        {
+          "label": "Track A — Artist A",
+          "play_count": 3,
+        },
+        {
+          "label": "Track C — Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+    {
+      "dateTs": 1609632000000,
+      "maxScore": 4,
+      "top10": [
+        {
+          "label": "Track A — Artist A",
+          "play_count": 4,
+        },
+        {
+          "label": "Track B — Artist B",
+          "play_count": 4,
+        },
+        {
+          "label": "Track C — Artist C",
+          "play_count": 1,
+        },
+      ],
+    },
+  ],
+}
+`;
+
+exports[`computeTop10RaceFrames parity > matches the snapshot for the view test data 1`] = `
+{
+  "entityColors": Map {
+    "Artist A" => "bg-blue-500",
+    "Artist B" => "bg-red-500",
+  },
+  "frames": [
+    {
+      "dateTs": 1704067200000,
+      "maxScore": 10,
+      "top10": [
+        {
+          "label": "Artist A",
+          "play_count": 10,
+        },
+        {
+          "label": "Artist B",
+          "play_count": 5,
+        },
+      ],
+    },
+    {
+      "dateTs": 1704153600000,
+      "maxScore": 12,
+      "top10": [
+        {
+          "label": "Artist A",
+          "play_count": 12,
+        },
+        {
+          "label": "Artist B",
+          "play_count": 8,
+        },
+      ],
+    },
+  ],
+}
+`;
