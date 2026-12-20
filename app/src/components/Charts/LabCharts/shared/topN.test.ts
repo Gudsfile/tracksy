@@ -99,6 +99,33 @@ describe('TopN', () => {
         expect(snapshot).toEqual([['a', 1]])
     })
 
+    it('returns the current score of any key, kept or not', () => {
+        const top = new TopN<string>(1)
+        top.set('a', 2)
+        top.set('b', 1)
+        expect(top.get('a')).toBe(2)
+        expect(top.get('b')).toBe(1)
+        expect(top.get('c')).toBeUndefined()
+    })
+
+    it('scales every score, keeping the ranking', () => {
+        const top = new TopN<string>(2)
+        top.set('a', 8)
+        top.set('b', 8)
+        top.set('c', 4)
+        top.scale(0.25)
+        expect(top.entries()).toEqual([
+            ['a', 2],
+            ['b', 2],
+        ])
+        expect(top.get('c')).toBe(1)
+        top.set('c', 3)
+        expect(top.entries()).toEqual([
+            ['c', 3],
+            ['a', 2],
+        ])
+    })
+
     it('matches a full stable sort on random updates with many ties', () => {
         let seed = 7
         const random = () => {

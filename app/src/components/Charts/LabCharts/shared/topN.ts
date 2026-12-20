@@ -31,6 +31,18 @@ export class TopN<K> {
         else this.bubbleUp(idx)
     }
 
+    get(key: K): number | undefined {
+        return this.all.get(key)?.score
+    }
+
+    /**
+     * Multiplies every score by `factor` (> 0). Use a power of two: the
+     * scaling is then exact, so the ranking and ties stay as they are.
+     */
+    scale(factor: number): void {
+        for (const entry of this.all.values()) entry.score *= factor
+    }
+
     entries(): [K, number][] {
         return this.top.map((e) => [e.key, e.score])
     }

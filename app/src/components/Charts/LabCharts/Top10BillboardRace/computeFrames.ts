@@ -1,6 +1,7 @@
 import type { Top10BillboardRaceQueryResult } from './query'
 import type { GhostEntry } from './GhostLeaderboard'
 import { BAR_CHART_COLORS } from '../barChartColors'
+import { TopN } from '../shared/topN'
 
 type EntityScore = {
     label: string
@@ -16,6 +17,13 @@ type Frame = {
 }
 
 const LAMBDA = 0.2
+// Lazy decay: scores are stored divided by a global factor that shrinks each
+// period, instead of decaying every entity's score every period. The factor
+// underflows a double after ~3 500 periods, so past 2^-512 (~1 770 periods)
+// it and the stored scores are rescaled by a power of two, which is exact
+// (except for scores that become subnormal: far below the 0.01 threshold).
+const RESCALE_BELOW = 2 ** -512
+const RESCALE_BY = 2 ** 512
 
 export function computeBillboardRaceFrames(
     data: Top10BillboardRaceQueryResult[]
@@ -39,7 +47,9 @@ export function computeBillboardRaceFrames(
         })
     }
 
-    const runningScores = new Map<string, number>()
+    // Stored score = true score / scoreFactor. Stored scores only grow.
+    const runningScores = new TopN<string>(10)
+    let scoreFactor = 1
     const periodsInTop10 = new Map<string, number>()
     const streakMap = new Map<string, number>()
     const allTimeMaxStreakMap = new Map<string, number>()
@@ -48,12 +58,17 @@ export function computeBillboardRaceFrames(
     const allFrames: Frame[] = []
 
     for (const periodTs of uniquePeriods) {
-        for (const [label, score] of runningScores) {
-            runningScores.set(label, score * decay)
+        scoreFactor *= decay
+        if (scoreFactor < RESCALE_BELOW) {
+            scoreFactor *= RESCALE_BY
+            runningScores.scale(1 / RESCALE_BY)
         }
 
         for (const { label, plays } of dataByPeriod.get(periodTs) ?? []) {
-            runningScores.set(label, (runningScores.get(label) ?? 0) + plays)
+            runningScores.set(
+                label,
+                (runningScores.get(label) ?? 0) + plays / scoreFactor
+            )
             if (!colorMap.has(label)) {
                 colorMap.set(
                     label,
@@ -63,10 +78,15 @@ export function computeBillboardRaceFrames(
             }
         }
 
-        const ranked = [...runningScores.entries()]
+        // The top 10 of the stored scores is the top 10 of the true scores;
+        // the threshold only drops a tail of it.
+        const ranked = runningScores
+            .entries()
+            .map(([label, stored]): [string, number] => [
+                label,
+                stored * scoreFactor,
+            ])
             .filter(([, s]) => s > 0.01)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 10)
 
         const top10Set = new Set(ranked.map(([l]) => l))
 
@@ -78,10 +98,9 @@ export function computeBillboardRaceFrames(
                 allTimeMaxStreakMap.set(label, cur)
             }
         }
-        for (const [label] of runningScores) {
-            if (!top10Set.has(label) && (streakMap.get(label) ?? 0) > 0) {
-                streakMap.set(label, 0)
-            }
+        // Only the previous top 10 can be on a streak.
+        for (const { label } of allFrames.at(-1)?.top10 ?? []) {
+            if (!top10Set.has(label)) streakMap.set(label, 0)
         }
 
         const maxScore = ranked[0]?.[1] ?? 1
