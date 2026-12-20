@@ -4,18 +4,17 @@ import {
     THEMES,
     DARK_CLASS,
     MEDIA_QUERY,
+    type ResolvedTheme,
     type Theme,
 } from './theme.constants'
 
-const isSystemDark = () => window.matchMedia?.(MEDIA_QUERY)?.matches ?? false
+const getSystemTheme = (): ResolvedTheme =>
+    (window.matchMedia?.(MEDIA_QUERY)?.matches ?? false) ? 'dark' : 'light'
 
-const getEffectiveTheme = (theme: Theme): 'light' | 'dark' =>
-    theme === 'system' ? (isSystemDark() ? 'dark' : 'light') : theme
-
-const applyTheme = (theme: Theme) => {
-    const shouldBeDark = getEffectiveTheme(theme) === 'dark'
-    document.documentElement.classList.toggle(DARK_CLASS, shouldBeDark)
-}
+const getEffectiveTheme = (
+    theme: Theme,
+    systemTheme: ResolvedTheme
+): ResolvedTheme => (theme === 'system' ? systemTheme : theme)
 
 const getStoredTheme = (): Theme => {
     const stored = localStorage.getItem(THEME_STORAGE_KEY)
@@ -25,28 +24,45 @@ const getStoredTheme = (): Theme => {
 /**
  * Hook to manage theme state with persistence and system preference support.
  * Follows Tailwind's recommended dark mode pattern.
+ *
+ * The system preference is held in state and follows OS changes while the page is open,
+ * whatever the chosen theme: in 'system' mode the page and everything reading
+ * effectiveTheme re-render, and labels naming the system theme stay current.
  */
 export function useTheme() {
     const [theme, setTheme] = useState<Theme>(getStoredTheme)
+    const [systemTheme, setSystemTheme] =
+        useState<ResolvedTheme>(getSystemTheme)
+    const effectiveTheme = getEffectiveTheme(theme, systemTheme)
 
     useEffect(() => {
-        applyTheme(theme)
+        const mediaQuery = window.matchMedia?.(MEDIA_QUERY)
+        if (!mediaQuery) return
+
+        // The preference may have changed between the first render and now
+        setSystemTheme(getSystemTheme())
+        const handleChange = (event: MediaQueryListEvent) =>
+            setSystemTheme(event.matches ? 'dark' : 'light')
+
+        mediaQuery.addEventListener('change', handleChange)
+        return () => mediaQuery.removeEventListener('change', handleChange)
+    }, [])
+
+    useEffect(() => {
         localStorage.setItem(THEME_STORAGE_KEY, theme)
     }, [theme])
 
     useEffect(() => {
-        if (theme !== 'system') return
-
-        const mediaQuery = window.matchMedia(MEDIA_QUERY)
-        const handleChange = () => applyTheme('system')
-
-        mediaQuery.addEventListener('change', handleChange)
-        return () => mediaQuery.removeEventListener('change', handleChange)
-    }, [theme])
+        document.documentElement.classList.toggle(
+            DARK_CLASS,
+            effectiveTheme === 'dark'
+        )
+    }, [effectiveTheme])
 
     return {
         theme,
         setTheme,
-        effectiveTheme: getEffectiveTheme(theme),
+        effectiveTheme,
+        systemTheme,
     } as const
 }

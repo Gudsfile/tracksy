@@ -1,8 +1,12 @@
-import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { act, render, screen, fireEvent } from '@testing-library/react'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { ThemeToggle } from './ThemeToggle'
-import { ThemeContext } from '../../hooks/ThemeContext'
-import type { Theme } from '../../hooks/theme.constants'
+import { ThemeContext, ThemeProvider } from '../../hooks/ThemeContext'
+import {
+    MEDIA_QUERY,
+    type ResolvedTheme,
+    type Theme,
+} from '../../hooks/theme.constants'
 
 describe('ThemeToggle', () => {
     const mockSetTheme = vi.fn()
@@ -11,10 +15,45 @@ describe('ThemeToggle', () => {
         vi.clearAllMocks()
     })
 
-    const renderWithTheme = (theme: Theme, effectiveTheme: 'light' | 'dark') =>
+    afterEach(() => {
+        vi.unstubAllGlobals()
+        localStorage.clear()
+    })
+
+    // An OS preference that a test can change, as a 'change' event on the media query
+    const mockSystemPreference = (dark: boolean) => {
+        const listeners = new Set<(event: MediaQueryListEvent) => void>()
+        vi.stubGlobal('matchMedia', (query: string) => ({
+            get matches() {
+                return query === MEDIA_QUERY && dark
+            },
+            media: query,
+            addEventListener: (
+                _: string,
+                listener: (event: MediaQueryListEvent) => void
+            ) => listeners.add(listener),
+            removeEventListener: (
+                _: string,
+                listener: (event: MediaQueryListEvent) => void
+            ) => listeners.delete(listener),
+        }))
+        return (nextDark: boolean) => {
+            dark = nextDark
+            listeners.forEach((listener) =>
+                listener({ matches: nextDark } as MediaQueryListEvent)
+            )
+        }
+    }
+
+    const renderWithTheme = (theme: Theme, systemTheme: ResolvedTheme) =>
         render(
             <ThemeContext.Provider
-                value={{ theme, setTheme: mockSetTheme, effectiveTheme }}
+                value={{
+                    theme,
+                    setTheme: mockSetTheme,
+                    effectiveTheme: theme === 'system' ? systemTheme : theme,
+                    systemTheme,
+                }}
             >
                 <ThemeToggle />
             </ThemeContext.Provider>
@@ -64,5 +103,22 @@ describe('ThemeToggle', () => {
     it('should be a plain button that submits no form', () => {
         renderWithTheme('light', 'light')
         expect(screen.getByRole('button').getAttribute('type')).toBe('button')
+    })
+
+    it('should update its labels when the OS preference changes', () => {
+        const setSystemDark = mockSystemPreference(false)
+        render(
+            <ThemeProvider>
+                <ThemeToggle />
+            </ThemeProvider>
+        )
+        screen.getByTitle('System (light)')
+
+        act(() => setSystemDark(true))
+
+        screen.getByTitle('System (dark)')
+        expect(screen.getByRole('button').getAttribute('aria-label')).toBe(
+            'Current theme: System (dark). Click to change theme.'
+        )
     })
 })
