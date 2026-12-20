@@ -1,5 +1,6 @@
 import type { Top10RaceQueryResult } from './query'
 import { BAR_CHART_COLORS } from '../barChartColors'
+import { TopN } from '../shared/topN'
 
 type EntityScore = {
     label: string
@@ -20,7 +21,7 @@ export function computeTop10RaceFrames(data: Top10RaceQueryResult[]): {
         new Set(data.map((d) => d.stream_date_ts))
     ).sort((a, b) => a - b)
 
-    const currentScores = new Map<string, number>()
+    const currentScores = new TopN<string>(10)
     const allFrames: Frame[] = []
     const colorMap = new Map<string, string>()
     let colorIdx = 0
@@ -46,9 +47,7 @@ export function computeTop10RaceFrames(data: Top10RaceQueryResult[]): {
             }
         }
 
-        const sortedEntities = Array.from(currentScores.entries())
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 10)
+        const sortedEntities = currentScores.entries()
 
         allFrames.push({
             dateTs,
