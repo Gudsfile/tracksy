@@ -1,3 +1,6 @@
+// Replay and play icons: Bootstrap Icons arrow-clockwise and play-fill, MIT License,
+// Copyright (c) 2019-2024 The Bootstrap Authors, see THIRD_PARTY_NOTICES.md
+
 const DEFAULT_DATE_FORMAT: Intl.DateTimeFormatOptions = {
     year: 'numeric',
     month: 'short',
