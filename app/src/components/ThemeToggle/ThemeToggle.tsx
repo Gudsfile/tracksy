@@ -3,6 +3,8 @@ import { ThemeContext } from '../../hooks/ThemeContext'
 import { THEMES, type Theme } from '../../hooks/theme.constants'
 import { HEADER_ITEM_CLASS } from '../Header/headerItemClass'
 
+// Heroicons v1.0.6 outline desktop-computer, moon and sun: MIT License,
+// Copyright (c) 2020 Refactoring UI Inc., see THIRD_PARTY_NOTICES.md
 const THEME_CONFIG = {
     system: {
         icon: 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
