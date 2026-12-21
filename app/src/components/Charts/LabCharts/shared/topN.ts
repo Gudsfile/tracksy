@@ -36,11 +36,12 @@ export class TopN<K> {
     }
 
     /**
-     * Multiplies every score by `factor` (> 0). Use a power of two: the
-     * scaling is then exact, so the ranking and ties stay as they are.
+     * Multiplies every score by `factor` (> 0) and recomputes the top, so it
+     * stays exact even when rounding makes scores tie: O(keys).
      */
     scale(factor: number): void {
         for (const entry of this.all.values()) entry.score *= factor
+        this.rebuild()
     }
 
     entries(): [K, number][] {

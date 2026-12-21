@@ -126,6 +126,29 @@ describe('TopN', () => {
         ])
     })
 
+    it.each([1, 2])(
+        'matches a full stable sort after a scale that creates a tie (limit %i)',
+        (limit) => {
+            // 3 and the next double above it both become 1 once divided by 3:
+            // 'b' ranked first before the scale, first-seen 'a' ranks first after.
+            const scores = new Map([
+                ['a', 3],
+                ['b', 3.0000000000000004],
+                ['c', 0.5],
+            ])
+            const top = new TopN<string>(limit)
+            for (const [key, score] of scores) top.set(key, score)
+            expect(top.entries()[0]).toEqual(['b', 3.0000000000000004])
+
+            const factor = 1 / 3
+            top.scale(factor)
+            for (const [key, score] of scores) scores.set(key, score * factor)
+
+            expect(scores.get('a')).toBe(scores.get('b'))
+            expect(top.entries()).toEqual(referenceTop(scores, limit))
+        }
+    )
+
     it('matches a full stable sort on random updates with many ties', () => {
         let seed = 7
         const random = () => {
