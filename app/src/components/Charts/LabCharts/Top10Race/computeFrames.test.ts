@@ -1,12 +1,67 @@
-import { createHash } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DuckDBConnection } from '@duckdb/node-api'
 import { TABLE } from '../../../../db/queries/constants'
 import type { EntityType } from '../shared/types'
+import { BAR_CHART_COLORS } from '../barChartColors'
 import { computeTop10RaceFrames } from './computeFrames'
 import { queryTop10Race, type Top10RaceQueryResult } from './query'
 
 const seedPath = 'src/components/Charts/LabCharts/Top10Race/fixtures/seed.json'
+
+// The frames algorithm before the TopN change: a stable sort of every entity
+// seen so far, every day. The reference the optimized code must match.
+type Frame = ReturnType<typeof computeTop10RaceFrames>['frames'][number]
+
+function referenceFrames(data: Top10RaceQueryResult[]): {
+    frames: Frame[]
+    entityColors: Map<string, string>
+} {
+    const uniqueDates = Array.from(
+        new Set(data.map((d) => d.stream_date_ts))
+    ).sort((a, b) => a - b)
+
+    const currentScores = new Map<string, number>()
+    const allFrames: Frame[] = []
+    const colorMap = new Map<string, string>()
+    let colorIdx = 0
+
+    const dataByDate = new Map<number, typeof data>()
+    for (const row of data) {
+        if (!dataByDate.has(row.stream_date_ts)) {
+            dataByDate.set(row.stream_date_ts, [])
+        }
+        dataByDate.get(row.stream_date_ts)!.push(row)
+    }
+
+    for (const dateTs of uniqueDates) {
+        const dayEvents = dataByDate.get(dateTs) || []
+        for (const event of dayEvents) {
+            currentScores.set(event.entity_name, event.play_count)
+            if (!colorMap.has(event.entity_name)) {
+                colorMap.set(
+                    event.entity_name,
+                    BAR_CHART_COLORS[colorIdx % BAR_CHART_COLORS.length]
+                )
+                colorIdx++
+            }
+        }
+
+        const sortedEntities = Array.from(currentScores.entries())
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 10)
+
+        allFrames.push({
+            dateTs,
+            top10: sortedEntities.map(([label, play_count]) => ({
+                label,
+                play_count,
+            })),
+            maxScore: Math.max(1, sortedEntities[0]?.[1] || 1),
+        })
+    }
+
+    return { frames: allFrames, entityColors: colorMap }
+}
 
 const mockData: Top10RaceQueryResult[] = [
     { stream_date_ts: 1704067200000, entity_name: 'Artist A', play_count: 10 },
@@ -59,15 +114,8 @@ function generateDataset(): Top10RaceQueryResult[] {
     return rows
 }
 
-function serialize(result: ReturnType<typeof computeTop10RaceFrames>) {
-    return JSON.stringify({
-        frames: result.frames,
-        entityColors: Array.from(result.entityColors.entries()),
-    })
-}
-
 function hasTopTenBoundaryTie(data: Top10RaceQueryResult[]) {
-    const frames = computeTop10RaceFrames(data).frames
+    const frames = referenceFrames(data).frames
     const scores = new Map<string, number>()
     let rowIdx = 0
     for (const frame of frames) {
@@ -128,7 +176,7 @@ describe('computeTop10RaceFrames parity', () => {
         }
     )
 
-    it('matches the snapshot for a large generated dataset with ties', () => {
+    it('matches the original full-sort algorithm on a large generated dataset with ties', () => {
         const data = generateDataset()
         expect(new Set(data.map((d) => d.entity_name)).size).toBeGreaterThan(
             2_000
@@ -137,15 +185,9 @@ describe('computeTop10RaceFrames parity', () => {
         expect(hasTopTenBoundaryTie(data)).toBe(true)
 
         const result = computeTop10RaceFrames(data)
+        const reference = referenceFrames(data)
         expect(result.frames).toHaveLength(DATE_COUNT)
-        expect({
-            sha256: createHash('sha256')
-                .update(serialize(result))
-                .digest('hex'),
-            entityCount: result.entityColors.size,
-            first: result.frames[0],
-            middle: result.frames[DATE_COUNT / 2],
-            last: result.frames.at(-1),
-        }).toMatchSnapshot()
+        expect(result.frames).toEqual(reference.frames)
+        expect([...result.entityColors]).toEqual([...reference.entityColors])
     })
 })
