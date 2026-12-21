@@ -2,7 +2,7 @@ import { StreamTimeline as StreamTimelineRaw } from './LabCharts/StreamTimeline'
 import { StreamVariety as StreamVarietyRaw } from './LabCharts/StreamVariety'
 import { StreamDiscovery as StreamDiscoveryRaw } from './LabCharts/StreamDiscovery'
 import { YearSidebar } from '../YearSidebar/YearSidebar'
-import { memo } from 'react'
+import { memo, useId, useState } from 'react'
 import { useViewYear } from '../../hooks/useViewYear'
 import { ListeningStreaks as ListeningStreaksRaw } from './LabCharts/ListeningStreaks'
 import { AllTimeTop10Evolution as AllTimeTop10EvolutionRaw } from './LabCharts/AllTimeTop10Evolution'
@@ -25,6 +25,10 @@ const SessionAnalysisDetailed = memo(SessionAnalysisDetailedRaw)
 
 export function LabView() {
     const { summarize, latestYear, year, setYear, chartYear } = useViewYear()
+    // WIP charts can be slow on a large history: not mounted (no query, no
+    // render) until the user asks for them.
+    const [isWipOpen, setIsWipOpen] = useState(false)
+    const wipPanelId = useId()
 
     const isLatestYear =
         chartYear === undefined ||
@@ -73,8 +77,23 @@ export function LabView() {
                     development and may contain errors.
                 </p>
 
-                <div className="flex flex-col gap-4">
-                    {summarize && <SessionAnalysisDetailed year={chartYear} />}
+                <button
+                    type="button"
+                    aria-expanded={isWipOpen}
+                    aria-controls={wipPanelId}
+                    onClick={() => setIsWipOpen((open) => !open)}
+                    className="px-4 py-2 text-sm font-semibold rounded-lg border border-gray-300/60 dark:border-slate-700/50 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-purple"
+                >
+                    <span aria-hidden="true">{isWipOpen ? '▾' : '▸'}</span>{' '}
+                    {isWipOpen
+                        ? 'Hide experimental charts'
+                        : 'Show experimental charts (may be slow)'}
+                </button>
+
+                <div id={wipPanelId} className="flex flex-col gap-4 mt-4">
+                    {isWipOpen && summarize && (
+                        <SessionAnalysisDetailed year={chartYear} />
+                    )}
                 </div>
             </section>
         </>

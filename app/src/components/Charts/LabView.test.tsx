@@ -215,7 +215,6 @@ describe('year at view open', () => {
         await act(async () => vi.advanceTimersByTime(1000))
 
         expect(queries).not.toContain(allTimeWipQuery)
-        expect(queries).toContain(buildSessionAnalysisDetailedQuery(2024))
     })
 
     it('still switches to All time on click', async () => {
@@ -247,5 +246,85 @@ describe('year at view open', () => {
                 .getByRole('button', { name: '2025' })
                 .getAttribute('aria-pressed')
         ).toBe('true')
+    })
+})
+
+describe('Work in Progress section', () => {
+    const summarize: SummarizeDataQueryResult[] = [
+        {
+            max_datetime: String(Date.UTC(2024, 5, 1)),
+            min_datetime: String(Date.UTC(2020, 0, 1)),
+        },
+    ]
+    const wipQueries = [2006, 2024, undefined].map(
+        buildSessionAnalysisDetailedQuery
+    )
+    const WIP_CHART_TEXT = 'How have my listening sessions evolved over time?'
+    let queries: string[] = []
+
+    beforeEach(() => {
+        // Charts read through a module-level cache: start each test empty so
+        // every chart query reaches the spy.
+        clearQueryCache()
+        queries = []
+        vi.spyOn(db, 'queryDBAsJSON').mockImplementation((query) => {
+            queries.push(query)
+            if (query === summarizeQuery) return Promise.resolve(summarize)
+            return Promise.resolve([])
+        })
+    })
+
+    // Lets summarize resolve and the charts mount and query.
+    const flush = async () => {
+        for (let i = 0; i < 5; i++) await act(async () => {})
+    }
+    const toggle = () =>
+        screen.getByRole('button', { name: /experimental charts/i })
+
+    it('is collapsed by default and does not query its charts', async () => {
+        render(<LabView />)
+        await flush()
+
+        const button = toggle()
+        expect(button.tagName).toBe('BUTTON')
+        expect(button.getAttribute('type')).toBe('button')
+        expect(button.getAttribute('aria-expanded')).toBe('false')
+        expect(button.textContent).toMatch(/may be slow/i)
+        const panelId = button.getAttribute('aria-controls')
+        expect(panelId).toBeTruthy()
+        expect(document.getElementById(panelId!)).not.toBeNull()
+
+        expect(screen.queryByText(WIP_CHART_TEXT)).toBeNull()
+        expect(queries.filter((q) => wipQueries.includes(q))).toEqual([])
+    })
+
+    it('mounts its charts for the current year when expanded', async () => {
+        render(<LabView />)
+        await flush()
+
+        fireEvent.click(toggle())
+        await flush()
+
+        expect(toggle().getAttribute('aria-expanded')).toBe('true')
+        const panel = document.getElementById(
+            toggle().getAttribute('aria-controls')!
+        )!
+        expect(within(panel).getByText(WIP_CHART_TEXT)).toBeDefined()
+        expect(queries.filter((q) => wipQueries.includes(q))).toEqual([
+            buildSessionAnalysisDetailedQuery(2024),
+        ])
+    })
+
+    it('unmounts its charts when collapsed again', async () => {
+        render(<LabView />)
+        await flush()
+
+        fireEvent.click(toggle())
+        await flush()
+        fireEvent.click(toggle())
+        await flush()
+
+        expect(toggle().getAttribute('aria-expanded')).toBe('false')
+        expect(screen.queryByText(WIP_CHART_TEXT)).toBeNull()
     })
 })
