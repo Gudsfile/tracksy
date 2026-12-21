@@ -10,6 +10,7 @@ import {
 import { DATA_LOADED_EVENT } from '../../db/dataSignal'
 import { clearQueryCache } from '../../db/queries/queryDBCached'
 import { LabView } from './LabView'
+import { buildSessionAnalysisDetailedQuery } from './LabCharts/SessionAnalysis/query'
 import * as db from '../../db/queries/queryDB'
 import {
     type SummarizeDataQueryResult,
@@ -203,6 +204,18 @@ describe('year at view open', () => {
         expect(queries.filter((q) => q === queryTop10Race(2024))).toHaveLength(
             1
         )
+    })
+
+    it('does not query the WIP chart for All time before or after summarize', async () => {
+        const allTimeWipQuery = buildSessionAnalysisDetailedQuery(undefined)
+        render(<LabView />)
+        expect(queries).not.toContain(allTimeWipQuery)
+
+        await flush()
+        await act(async () => vi.advanceTimersByTime(1000))
+
+        expect(queries).not.toContain(allTimeWipQuery)
+        expect(queries).toContain(buildSessionAnalysisDetailedQuery(2024))
     })
 
     it('still switches to All time on click', async () => {
