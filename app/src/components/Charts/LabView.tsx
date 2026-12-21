@@ -74,7 +74,7 @@ export function LabView() {
                 </p>
 
                 <div className="flex flex-col gap-4">
-                    <SessionAnalysisDetailed year={chartYear} />
+                    {summarize && <SessionAnalysisDetailed year={chartYear} />}
                 </div>
             </section>
         </>
