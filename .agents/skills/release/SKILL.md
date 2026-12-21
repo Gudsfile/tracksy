@@ -49,6 +49,8 @@ The range is inclusive: drop the pull requests whose `mergedAt` equals `SINCE`, 
 
 The search returns at most 1000 results, whatever `--limit` says. When exactly 1000 come back, split the range (`merged:SINCE..D`, then `merged:D..UNTIL`) and merge the results without duplicates.
 
+A revert cancels a change that GitHub names in its body, `Reverts <owner>/<repo>#123`. Read the body of each revert (titles from `revert` or `Revert "…"`): `gh pr view <number> --json body --jq .body`. When the reverted pull request is also in this release, drop both: together they change nothing. Keep a revert of a pull request from an earlier release, because the revert itself is this release's change.
+
 ## 3. Group by Conventional Commits prefix
 
 Read the type from the title, `type(scope)!: description`. One line per pull request, the title as written:
