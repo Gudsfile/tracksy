@@ -2,8 +2,17 @@ import {
     SummarizeDataQueryResult,
     summarizeQuery,
 } from './Summarize/summarizeQuery'
-import { it, vi, expect } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, it, vi, expect } from 'vitest'
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react'
+import { DATA_LOADED_EVENT } from '../../db/dataSignal'
+import { clearQueryCache } from '../../db/queries/queryDBCached'
 import { SimpleView } from './SimpleView'
 import * as db from '../../db/queries/queryDB'
 import {
@@ -300,5 +309,85 @@ it('renders without crashing when queryDBAsJSON throws', async () => {
         expect(
             screen.queryByRole('navigation', { name: 'Filter by year' })
         ).toBeNull()
+    })
+})
+
+describe('year at view open', () => {
+    const summarizeFor = (maxYear: number): SummarizeDataQueryResult[] => [
+        {
+            max_datetime: String(Date.UTC(maxYear, 5, 1)),
+            min_datetime: String(Date.UTC(2020, 0, 1)),
+        },
+    ]
+    let summarize = summarizeFor(2024)
+    let queries: string[] = []
+
+    beforeEach(() => {
+        // Charts read through a module-level cache: start each test empty so
+        // every chart query reaches the spy.
+        clearQueryCache()
+        summarize = summarizeFor(2024)
+        queries = []
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+        vi.spyOn(db, 'queryDBAsJSON').mockImplementation((query) => {
+            queries.push(query)
+            if (query === summarizeQuery) return Promise.resolve(summarize)
+            return Promise.resolve([])
+        })
+    })
+
+    afterEach(() => {
+        vi.useRealTimers()
+    })
+
+    // Lets summarize resolve and the charts mount and query (no timer runs).
+    const flush = async () => {
+        for (let i = 0; i < 5; i++) await act(async () => {})
+    }
+
+    it('queries the charts for the latest year only, without waiting for the debounce', async () => {
+        render(<SimpleView />)
+        await flush()
+
+        // No timer has run yet: the latest year is used on the first render.
+        expect(queries).toContain(queryTopTracks(2024))
+        expect(queries).not.toContain(queryTopTracks())
+
+        await act(async () => vi.advanceTimersByTime(1000))
+        expect(queries).not.toContain(queryTopTracks())
+        expect(queries.filter((q) => q === queryTopTracks(2024))).toHaveLength(
+            1
+        )
+    })
+
+    it('still switches to All time on click', async () => {
+        render(<SimpleView />)
+        await flush()
+
+        fireEvent.click(screen.getByRole('button', { name: 'All time' }))
+        await act(async () => vi.advanceTimersByTime(250))
+
+        expect(queries).toContain(queryTopTracks())
+    })
+
+    it('resets to the latest year of newly loaded data', async () => {
+        render(<SimpleView />)
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '2021' }))
+        await act(async () => vi.advanceTimersByTime(250))
+
+        summarize = summarizeFor(2025)
+        queries = []
+        await act(async () => {
+            window.dispatchEvent(new CustomEvent(DATA_LOADED_EVENT))
+        })
+        await flush()
+
+        expect(queries).toContain(queryTopTracks(2025))
+        expect(
+            screen
+                .getByRole('button', { name: '2025' })
+                .getAttribute('aria-pressed')
+        ).toBe('true')
     })
 })

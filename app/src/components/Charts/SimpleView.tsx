@@ -20,14 +20,8 @@ import { TopArtists as TopArtistsRaw } from './SimpleCharts/TopArtists'
 import { TopAlbums as TopAlbumsRaw } from './SimpleCharts/TopAlbums'
 import { TopTracks as TopTracksRaw } from './SimpleCharts/TopTracks'
 import { YearSidebar } from '../YearSidebar/YearSidebar'
-import { queryDBAsJSON } from '../../db/queries/queryDB'
-import {
-    type SummarizeDataQueryResult,
-    summarizeQuery,
-} from './Summarize/summarizeQuery'
-import { memo, useState, useEffect, useCallback } from 'react'
-import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { DATA_LOADED_EVENT } from '../../db/dataSignal'
+import { memo } from 'react'
+import { useViewYear } from '../../hooks/useViewYear'
 
 const ConcentrationScore = memo(ConcentrationScoreRaw)
 const ListeningRhythm = memo(ListeningRhythmRaw)
@@ -52,36 +46,7 @@ const TopAlbums = memo(TopAlbumsRaw)
 const TopTracks = memo(TopTracksRaw)
 
 export function SimpleView() {
-    const [year, setYear] = useState<number | undefined>(undefined)
-    const [summarize, setSummarize] = useState<
-        SummarizeDataQueryResult | undefined
-    >()
-    const debouncedYear = useDebouncedValue(year, 250)
-
-    const initDataSummarize = useCallback(async () => {
-        try {
-            const results =
-                await queryDBAsJSON<SummarizeDataQueryResult>(summarizeQuery)
-            setSummarize(results[0] || undefined)
-        } catch {
-            // DB not ready yet (no data loaded), year stays at default
-        }
-    }, [])
-
-    useEffect(() => {
-        initDataSummarize()
-    }, [initDataSummarize])
-
-    useEffect(() => {
-        window.addEventListener(DATA_LOADED_EVENT, initDataSummarize)
-        return () =>
-            window.removeEventListener(DATA_LOADED_EVENT, initDataSummarize)
-    }, [initDataSummarize])
-
-    useEffect(() => {
-        if (summarize)
-            setYear(new Date(Number(summarize.max_datetime)).getFullYear())
-    }, [summarize])
+    const { summarize, year, setYear, chartYear } = useViewYear()
 
     return (
         <>
@@ -103,36 +68,36 @@ export function SimpleView() {
                     />
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <TopTracks year={debouncedYear} />
-                        <TopArtists year={debouncedYear} />
-                        <TopAlbums year={debouncedYear} />
+                        <TopTracks year={chartYear} />
+                        <TopArtists year={chartYear} />
+                        <TopAlbums year={chartYear} />
                         <div className="md:col-span-3">
-                            <CalendarHeatmap year={debouncedYear} />
+                            <CalendarHeatmap year={chartYear} />
                         </div>
-                        <ConcentrationScore year={debouncedYear} />
-                        <ListeningRhythm year={debouncedYear} />
-                        <Regularity year={debouncedYear} />
+                        <ConcentrationScore year={chartYear} />
+                        <ListeningRhythm year={chartYear} />
+                        <Regularity year={chartYear} />
                         <div className="md:col-span-2">
-                            <EvolutionOverTime year={debouncedYear} />
+                            <EvolutionOverTime year={chartYear} />
                         </div>
-                        <SeasonalPatterns year={debouncedYear} />
-                        <NewVsOld year={debouncedYear} />
+                        <SeasonalPatterns year={chartYear} />
+                        <NewVsOld year={chartYear} />
                         <div className="row-span-2">
-                            <ArtistLoyalty year={debouncedYear} />
+                            <ArtistLoyalty year={chartYear} />
                         </div>
-                        <SkipRate year={debouncedYear} />
+                        <SkipRate year={chartYear} />
                         <div className="row-span-2">
-                            <SessionAnalysis year={debouncedYear} />
+                            <SessionAnalysis year={chartYear} />
                         </div>
-                        <RepeatBehavior year={debouncedYear} />
+                        <RepeatBehavior year={chartYear} />
                         <div className="row-span-3 md:col-span-2">
-                            <HourlyStreams year={debouncedYear} />
+                            <HourlyStreams year={chartYear} />
                         </div>
-                        <PrincipalPlatform year={debouncedYear} />
-                        <FavoriteWeekday year={debouncedYear} />
-                        <UnbeatableStreak year={debouncedYear} />
-                        <BingeListener year={debouncedYear} />
-                        <VarietyDay year={debouncedYear} />
+                        <PrincipalPlatform year={chartYear} />
+                        <FavoriteWeekday year={chartYear} />
+                        <UnbeatableStreak year={chartYear} />
+                        <BingeListener year={chartYear} />
+                        <VarietyDay year={chartYear} />
                     </div>
                 </>
             )}
