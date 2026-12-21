@@ -21,7 +21,7 @@ export function computeTop10RaceFrames(data: Top10RaceQueryResult[]): {
         new Set(data.map((d) => d.stream_date_ts))
     ).sort((a, b) => a - b)
 
-    const currentScores = new TopN<string>(10)
+    const top10 = new TopN<string>(10)
     const allFrames: Frame[] = []
     const colorMap = new Map<string, string>()
     let colorIdx = 0
@@ -37,7 +37,7 @@ export function computeTop10RaceFrames(data: Top10RaceQueryResult[]): {
     for (const dateTs of uniqueDates) {
         const dayEvents = dataByDate.get(dateTs) || []
         for (const event of dayEvents) {
-            currentScores.set(event.entity_name, event.play_count)
+            top10.set(event.entity_name, event.play_count)
             if (!colorMap.has(event.entity_name)) {
                 colorMap.set(
                     event.entity_name,
@@ -47,15 +47,15 @@ export function computeTop10RaceFrames(data: Top10RaceQueryResult[]): {
             }
         }
 
-        const sortedEntities = currentScores.entries()
+        const topEntries = top10.entries()
 
         allFrames.push({
             dateTs,
-            top10: sortedEntities.map(([label, play_count]) => ({
+            top10: topEntries.map(([label, play_count]) => ({
                 label,
                 play_count,
             })),
-            maxScore: Math.max(1, sortedEntities[0]?.[1] || 1),
+            maxScore: Math.max(1, topEntries[0]?.[1] || 1),
         })
     }
 
