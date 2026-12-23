@@ -59,12 +59,14 @@ describe('devBus', () => {
 
         devBus.emit('stream:parsed', {
             provider: 'spotify',
+            fileName: 'Streaming_History_Audio_2024.json',
             recordCount: 100,
             durationMs: 50,
         })
         off()
         devBus.emit('stream:parsed', {
             provider: 'spotify',
+            fileName: 'Streaming_History_Audio_2024.json',
             recordCount: 200,
             durationMs: 60,
         })

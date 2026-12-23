@@ -4,6 +4,7 @@ import { tableFromJSON } from 'apache-arrow'
 import { detectProvider } from '../../streamProvider'
 import { precomputeDerivedTables } from '../precompute'
 import { dispatchDataLoaded } from '../dataSignal'
+import { devBus } from '../../devToolbar/devBus'
 
 type OnProgress = (stage: string, percent: number) => void
 
@@ -28,6 +29,7 @@ export async function insertUrlInDatabase(
     }
 
     onProgress?.('Parsing records…', 25)
+    devBus.emit('stream:import-started', { fileCount: 1 })
     const records = await provider.processFile(file)
 
     if (records.length === 0) {

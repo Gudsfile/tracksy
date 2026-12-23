@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { StreamProvider } from './StreamProvider'
 import type { StreamRecord } from './types'
 import * as validation from './validation'
+import { devBus } from '../devToolbar/devBus'
 
 type TestRawData = {
     foo: string
@@ -45,5 +46,25 @@ describe('processFile pipeline', () => {
         expect(provider.transform).toHaveBeenCalledWith([{ foo: 'bar' }])
         expect(validation.isValidStreamRecord).toHaveBeenCalledTimes(1)
         expect(validation.isLongEnoughStream).toHaveBeenCalledTimes(1)
+    })
+
+    it('emits stream:parsed with the parsed file name', async () => {
+        const provider = new TestProvider()
+        vi.spyOn(validation, 'isValidStreamRecord').mockReturnValue(true)
+        vi.spyOn(validation, 'isLongEnoughStream').mockReturnValue(true)
+        const emitSpy = vi.spyOn(devBus, 'emit').mockImplementation(() => {})
+
+        await provider.processFile(
+            new File([''], 'Streaming_History_Audio_2024.json')
+        )
+
+        expect(emitSpy).toHaveBeenCalledWith(
+            'stream:parsed',
+            expect.objectContaining({
+                provider: 'test',
+                fileName: 'Streaming_History_Audio_2024.json',
+                recordCount: 1,
+            })
+        )
     })
 })

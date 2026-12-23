@@ -85,6 +85,7 @@ export abstract class StreamProvider<TRawData = unknown> {
         const filteredData = this.filter(validatedData)
         devBus.emit('stream:parsed', {
             provider: this.name,
+            fileName: file.name,
             recordCount: filteredData.length,
             durationMs: performance.now() - start,
         })

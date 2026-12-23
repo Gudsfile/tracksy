@@ -12,8 +12,12 @@ type DevBusEventMap = {
         durationMs: number
         tokensPerSec: number
     }
+    // Every StreamProvider.processFile caller emits this first, with the
+    // number of files it will parse, so the toolbar resets its totals.
+    'stream:import-started': { fileCount: number }
     'stream:parsed': {
         provider: string
+        fileName: string
         recordCount: number
         durationMs: number
     }

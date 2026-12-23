@@ -5,6 +5,7 @@ import { detectProvider } from '../../streamProvider'
 import type { StreamRecord } from '../../streamProvider/types'
 import { precomputeDerivedTables } from '../precompute'
 import { dispatchDataLoaded } from '../dataSignal'
+import { devBus } from '../../devToolbar/devBus'
 
 type OnProgress = (stage: string, percent: number) => void
 
@@ -18,22 +19,24 @@ export async function insertFilesInDatabase(
     }
 
     const allStreamRecords: StreamRecord[] = []
-    const fileArray = Array.from(files)
-
-    for (const [index, file] of fileArray.entries()) {
-        console.debug(`File ${file.name} is being processed.`)
-        onProgress?.(
-            'Parsing records…',
-            Math.round((index / fileArray.length) * 50)
-        )
-
+    const parsableFiles = Array.from(files).flatMap((file) => {
         const provider = detectProvider(file)
         if (!provider) {
             console.warn(
                 `File ${file.name} does not match any known provider. Skipping.`
             )
-            continue
+            return []
         }
+        return [{ file, provider }]
+    })
+    devBus.emit('stream:import-started', { fileCount: parsableFiles.length })
+
+    for (const [index, { file, provider }] of parsableFiles.entries()) {
+        console.debug(`File ${file.name} is being processed.`)
+        onProgress?.(
+            'Parsing records…',
+            Math.round((index / parsableFiles.length) * 50)
+        )
 
         console.debug(
             `File ${file.name} detected as ${provider.displayName} format.`
