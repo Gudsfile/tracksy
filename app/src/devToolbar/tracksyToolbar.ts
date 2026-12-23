@@ -1,5 +1,12 @@
 import { defineToolbarApp } from 'astro/toolbar'
 import type { DevBusEventMap } from './devBus'
+import { escapeHtml } from './escapeHtml'
+import {
+    addParsedFile,
+    formatFileCount,
+    startStreamImport,
+    type StreamImportStats,
+} from './streamImportStats'
 
 const PREFIX = 'tracksy:dev:'
 
@@ -16,6 +23,8 @@ const STYLES = `
   .section { border: 1px solid rgba(52, 56, 65, 1); border-radius: 6px; overflow: hidden; }
   .section-header { background: rgba(27, 30, 36, 1); padding: 6px 10px; font-weight: 600; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: rgba(148, 163, 184, 1); }
   .section-body { padding: 8px; display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow-y: auto; }
+  .kv-line { display: flex; gap: 16px; }
+  .file-list { display: flex; flex-direction: column; gap: 4px; max-height: 48px; overflow-y: auto; }
   .empty { color: #475569; font-style: italic; }
   .row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 4px; background: rgba(27, 30, 36, 1); }
   .sql { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a5f3fc; }
@@ -23,6 +32,7 @@ const STYLES = `
   .badge-time { background: #1d4ed8; color: #bfdbfe; }
   .badge-rows { background: #166534; color: #bbf7d0; }
   .badge-error { background: #991b1b; color: #fecaca; }
+  .file { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e2e8f0; }
   .source { color: rgba(148, 163, 184, 0.5); white-space: nowrap; font-size: 10px; min-width: 80px; }
   .kv { display: flex; gap: 8px; align-items: center; }
   .kv-label { color: rgba(148, 163, 184, 1); }
@@ -58,8 +68,7 @@ export default defineToolbarApp({
         let totalQueries = 0
         let loadState: DevBusEventMap['webllm:load'] | null = null
         let lastInference: InferenceEntry | null = null
-        let lastStream:
-            (DevBusEventMap['stream:parsed'] & { ts: number }) | null = null
+        let streamImport: StreamImportStats | null = null
 
         // --- Render helpers ---
         function fmt(ms: number): string {
@@ -76,8 +85,8 @@ export default defineToolbarApp({
                 .map(
                     (q) => `
               <div class="row">
-                ${q.source ? `<span class="source">${q.source}</span>` : ''}
-                <span class="sql" title="${q.sql.replace(/"/g, '&quot;')}">${q.sql}</span>
+                ${q.source ? `<span class="source">${escapeHtml(q.source)}</span>` : ''}
+                <span class="sql" title="${escapeHtml(q.sql)}">${escapeHtml(q.sql)}</span>
                 <span class="badge badge-time">${fmt(q.durationMs)}</span>
                 <span class="badge badge-rows">${q.rowCount} rows</span>
                 ${q.error ? `<span class="badge badge-error">ERR</span>` : ''}
@@ -102,13 +111,34 @@ export default defineToolbarApp({
           <div class="kv"><span class="kv-label">Tokens/s</span><span class="kv-value">${tps}</span></div>`
         }
 
-        function renderStream(): string {
-            if (!lastStream)
-                return `<div class="empty">No file parsed yet.</div>`
+        function renderParsedFile(
+            f: StreamImportStats['files'][number]
+        ): string {
             return `
-          <div class="kv"><span class="kv-label">Provider</span><span class="kv-value">${lastStream.provider}</span></div>
-          <div class="kv"><span class="kv-label">Records</span><span class="kv-value">${lastStream.recordCount}</span></div>
-          <div class="kv"><span class="kv-label">Parse time</span><span class="kv-value">${fmt(lastStream.durationMs)}</span></div>`
+              <div class="row">
+                <span class="file" title="${escapeHtml(f.fileName)}">${escapeHtml(f.fileName)}</span>
+                <span class="badge badge-time">${fmt(f.durationMs)}</span>
+                <span class="badge badge-rows">${f.recordCount} records</span>
+              </div>`
+        }
+
+        function renderStream(): string {
+            if (!streamImport || streamImport.files.length === 0)
+                return `<div class="empty">No file parsed yet.</div>`
+            const { files, providers } = streamImport
+            const perFile =
+                files.length > 1
+                    ? `<div class="file-list">${files.map(renderParsedFile).join('')}</div>`
+                    : ''
+            return `
+          <div class="kv-line">
+            <div class="kv"><span class="kv-label">Provider</span><span class="kv-value">${escapeHtml(providers.join(', '))}</span></div>
+            <div class="kv"><span class="kv-label">Files</span><span class="kv-value">${formatFileCount(streamImport)}</span></div>
+          </div>
+          <div class="kv-line">
+            <div class="kv"><span class="kv-label">Records</span><span class="kv-value">${streamImport.recordCount}</span></div>
+            <div class="kv"><span class="kv-label">Parse time</span><span class="kv-value">${fmt(streamImport.durationMs)}</span></div>
+          </div>${perFile}`
         }
 
         function render(): void {
@@ -156,8 +186,13 @@ export default defineToolbarApp({
             render()
         })
 
+        listen('stream:import-started', (d) => {
+            streamImport = startStreamImport(d.fileCount)
+            render()
+        })
+
         listen('stream:parsed', (d) => {
-            lastStream = { ...d, ts: Date.now() }
+            streamImport = addParsedFile(streamImport ?? startStreamImport(), d)
             render()
         })
     },

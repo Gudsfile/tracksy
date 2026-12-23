@@ -5,6 +5,7 @@ import { convertArrayToFileList } from '../../utils/convertArrayToFileList'
 import * as adapters from '../../streamProvider'
 import * as precompute from '../precompute'
 import * as dataSignal from '../dataSignal'
+import { devBus } from '../../devToolbar/devBus'
 
 import { RAW_TABLE } from './constants'
 
@@ -127,6 +128,45 @@ describe('insertFilesInDatabase', () => {
                 'File unsupported.txt does not match any known provider. Skipping.'
             )
             expect(connectionMock.insertArrowTable).toHaveBeenCalledTimes(1)
+        })
+
+        it('announces the import with its parsable file count before parsing', async () => {
+            mockDB()
+            const { provider, processFileSpy } = mockStreamProviderWithSpy([
+                {
+                    track_uri: 'spotify:track:123',
+                    track_name: 'Test Song',
+                    artist_name: 'Test Artist',
+                    album_name: 'Test Album',
+                    ts: '2024-01-01T12:00:00Z',
+                    ms_played: 180000,
+                    platform: 'Test_Platform',
+                },
+            ])
+            vi.spyOn(adapters, 'detectProvider').mockImplementation((file) =>
+                file.name.endsWith('.json') ? provider : undefined
+            )
+            const emitSpy = vi
+                .spyOn(devBus, 'emit')
+                .mockImplementation(() => {})
+
+            await insertFilesInDatabase(
+                convertArrayToFileList([
+                    mockFile('[]', 'a.json', { type: 'application/json' }),
+                    mockFile('notes', 'notes.txt', { type: 'text/plain' }),
+                    mockFile('[]', 'b.json', { type: 'application/json' }),
+                ])
+            )
+
+            expect(emitSpy).toHaveBeenCalledWith('stream:import-started', {
+                fileCount: 2,
+            })
+            const startedCall = emitSpy.mock.calls.findIndex(
+                ([type]) => type === 'stream:import-started'
+            )
+            expect(emitSpy.mock.invocationCallOrder[startedCall]).toBeLessThan(
+                processFileSpy.mock.invocationCallOrder[0]
+            )
         })
 
         it('should process multiple supported files', async () => {

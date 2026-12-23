@@ -5,6 +5,7 @@ import * as adapters from '../../streamProvider'
 import { SpotifyStreamProvider } from '../../streamProvider/SpotifyStreamProvider/SpotifyStreamProvider'
 import * as precompute from '../precompute'
 import * as dataSignal from '../dataSignal'
+import { devBus } from '../../devToolbar/devBus'
 import { mockDB, mockStreamProviderWithSpy } from './__tests__/test-utils'
 
 import type { StreamRecord } from '../../streamProvider/types'
@@ -229,6 +230,42 @@ describe('insertUrlInDatabase', () => {
                 `DROP TABLE IF EXISTS ${RAW_TABLE}`
             )
             expect(connectionMock.insertArrowTable).toHaveBeenCalledTimes(1)
+        })
+
+        it('announces a one-file import before parsing', async () => {
+            mockDB()
+            const { provider, processFileSpy } = mockStreamProviderWithSpy([
+                {
+                    track_uri: 'spotify:track:123',
+                    track_name: 'Test Song',
+                    artist_name: 'Test Artist',
+                    album_name: 'Test Album',
+                    ts: '2024-01-01T12:00:00Z',
+                    ms_played: 180000,
+                    platform: 'Test_Platform',
+                },
+            ])
+            vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+                ok: true,
+                blob: async () =>
+                    new Blob(['[]'], { type: 'application/json' }),
+            } as Response)
+            vi.spyOn(adapters, 'detectProvider').mockReturnValue(provider)
+            const emitSpy = vi
+                .spyOn(devBus, 'emit')
+                .mockImplementation(() => {})
+
+            await insertUrlInDatabase(new URL('https://example.com/data.json'))
+
+            expect(emitSpy).toHaveBeenCalledWith('stream:import-started', {
+                fileCount: 1,
+            })
+            const startedCall = emitSpy.mock.calls.findIndex(
+                ([type]) => type === 'stream:import-started'
+            )
+            expect(emitSpy.mock.invocationCallOrder[startedCall]).toBeLessThan(
+                processFileSpy.mock.invocationCallOrder[0]
+            )
         })
 
         it('should call precomputeDerivedTables after insertArrowTable', async () => {
