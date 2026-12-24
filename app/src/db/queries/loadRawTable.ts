@@ -122,8 +122,13 @@ function compare(a: number[], b: number[]): number {
  *   'jellyfin:null' and ts 'nullZ', where the legacy transform wrote
  *   'jellyfin:undefined' and 'undefinedZ'.
  * - Text durations are parsed as DuckDB doubles rather than with JS Number()
- *   (Deezer, Apple Music, JellyFin): 'inf' and '1_000' now parse,
+ *   (Deezer, Apple Music, JellyFin, custom): 'inf' and '1_000' now parse,
  *   hexadecimal ('0x10'), binary and octal numbers no longer do.
+ * - Deezer, Apple Music, JellyFin, custom: union all by name matches column
+ *   names case-insensitively, so a header in another case (e.g. TS,TRACK_URI)
+ *   is read, where the legacy pipeline ignored it.
+ * - Apple Music, JellyFin: a text column read_csv types as DOUBLE (e.g. a
+ *   Song Name or ItemId of numbers) renders 1 as '1.0', not '1'.
  *
  * @returns the number of streams loaded into music_streams_raw
  */

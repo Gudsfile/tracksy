@@ -617,6 +617,17 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
         await expectBothReject([jellyfin], /Conversion Error/)
     })
 
+    it('matches on a custom CSV without optional columns', async () => {
+        const custom = await rewritten(
+            FIXTURES.custom,
+            `read_csv('\${source}', header = true, all_varchar = true)`,
+            `* EXCLUDE (album_name, platform)`,
+            'FORMAT csv, HEADER true'
+        )
+        await expectParity([custom])
+        await expectParity([realOrderSpotifyFile(), custom])
+    })
+
     it('matches when some files hold no stream', async () => {
         await expectParity([
             spotifyFile('Streaming_History_Audio_2005.json', []),
