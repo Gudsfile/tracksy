@@ -9,11 +9,9 @@ import {
     vi,
 } from 'vitest'
 import { StreamProvider } from './StreamProvider'
-import type { StreamRecord } from './types'
 import { devBus } from '../devToolbar/devBus'
 import * as getDB from '../db/getDB'
 import { createTestDuckDB, type TestDuckDB } from '../db/__tests__/wasmDuckDB'
-import { stagedRecords } from './__tests__/stagedRecords'
 
 class StagedProvider extends StreamProvider {
     name = 'staged'
@@ -23,50 +21,9 @@ class StagedProvider extends StreamProvider {
     fileContentType = 'application/json'
     readonly stagingSql = `SELECT * FROM read_json(\${file}, format = 'array') WHERE ms_played >= 30000`
 
-    readFile = vi.fn(async () => [])
-    transform = vi.fn(() => [])
-
     protected stagingError(error: unknown): Error {
         return new Error('Not a staged export', { cause: error })
     }
-}
-
-class RecordsProvider extends StreamProvider<{ foo: string }> {
-    name = 'records'
-    displayName = 'Records Provider'
-    acceptedFormats = 'TestFormat'
-    filePattern = /.*/
-    fileContentType = 'application/json'
-
-    readFile = vi.fn(async () => [{ foo: 'bar' }])
-
-    transform = vi.fn(() => [
-        {
-            track_uri: 'uri',
-            track_name: 'track',
-            artist_name: 'artist',
-            album_name: 'album',
-            ts: '2006-04-23',
-            ms_played: 40000,
-            platform: 'dummy',
-            extra: 'should be preserved',
-        } satisfies StreamRecord & { extra: string },
-        {
-            track_uri: 'uri',
-            track_name: 'too short',
-            artist_name: 'artist',
-            album_name: 'album',
-            ts: '2006-04-23',
-            ms_played: 29999,
-            platform: 'dummy',
-        },
-        {
-            track_uri: null,
-            track_name: 'podcast',
-            ts: '2006-04-23',
-            ms_played: 40000,
-        } as unknown as StreamRecord,
-    ])
 }
 
 describe('processFile with a staging SQL file', () => {
@@ -198,23 +155,21 @@ describe('processFile with a staging SQL file', () => {
             })
         )
     })
-})
 
-describe('processFile without a staging SQL file', () => {
-    it('stages the valid, long enough records, extra keys included', async () => {
-        const provider = new RecordsProvider()
+    it('drops the staged columns the file does not provide', async () => {
+        const provider = new (class extends StagedProvider {
+            readonly providedColumnsSql = `SELECT 'track_uri' AS column_name UNION ALL SELECT 'ms_played'`
+        })()
 
-        const records = await stagedRecords(
-            provider,
-            new File([''], 'test.json')
+        await provider.processFile(
+            file([{ track_uri: 'a', ms_played: 40000, extra: null }]),
+            'stg_unit'
         )
 
-        expect(provider.transform).toHaveBeenCalledWith([{ foo: 'bar' }])
-        expect(records).toEqual([
-            expect.objectContaining({
-                track_name: 'track',
-                extra: 'should be preserved',
-            }),
-        ])
+        expect(
+            await engine.rows(
+                `SELECT column_name FROM (DESCRIBE stg_unit) ORDER BY ALL`
+            )
+        ).toEqual([{ column_name: 'ms_played' }, { column_name: 'track_uri' }])
     })
 })

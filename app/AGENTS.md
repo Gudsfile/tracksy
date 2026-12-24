@@ -66,7 +66,7 @@ Astro outputs raw HTML — e2e tests can use build output. Vitest and React Test
 
 ## Architecture
 
-**Data Flow:** User uploads file → `StreamProvider` detects format + parses → DuckDB WASM → Observable Plot/D3.js visualization
+**Data Flow:** User uploads file → `StreamProvider` detects format → its staging SQL reads the file in DuckDB WASM → `music_streams_raw` → Observable Plot/D3.js visualization
 
 Supported formats:
 
@@ -77,7 +77,7 @@ Supported formats:
 | Apple Music | `Apple Music Play Activity.csv`         |                                                     |
 | Custom      | `tracksy-custom.csv`                    | Tracksy-specific CSV format                         |
 
-**StreamProvider pattern:** `src/streamProvider/` — extensible adapter for multi-source support. Each provider implements `filePattern`, `readFile()`, `transform()` → canonical `StreamRecord` objects. Register new providers in `index.ts`.
+**StreamProvider pattern:** `src/streamProvider/` — extensible adapter for multi-source support. Each provider declares `filePattern` and a staging SQL file `stg_<provider>.sql` next to it, which reads the registered file (`${file}`) and selects its valid streams in the canonical columns (`track_uri`, `track_name`, `artist_name`, `album_name`, `ts`, `ms_played`, `platform`, plus provider extras). `loadRawTable` (`src/db/queries/`) stages each file, then builds `music_streams_raw`. Register new providers in `index.ts`.
 
 **Key Directories:**
 

@@ -22,9 +22,6 @@ class JsonProvider extends StreamProvider {
     filePattern = /\.json$/
     fileContentType = 'application/json'
     readonly stagingSql: string = `SELECT * FROM read_json(\${file}, format = 'array')`
-
-    readFile = vi.fn(async () => [])
-    transform = vi.fn(() => [])
 }
 
 const provider = new JsonProvider()

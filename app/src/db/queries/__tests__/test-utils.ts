@@ -40,8 +40,5 @@ export function testProvider(): StreamProvider {
         readonly filePattern = /test\.json$/
         readonly fileContentType = 'application/json'
         readonly stagingSql = `SELECT * FROM read_json(\${file})`
-
-        readFile = vi.fn(async () => [])
-        transform = vi.fn(() => [])
     })()
 }

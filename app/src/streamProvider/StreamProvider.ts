@@ -1,6 +1,3 @@
-import { tableFromJSON } from 'apache-arrow'
-import type { StreamRecord } from './types'
-import { isValidStreamRecord, isLongEnoughStream } from './validation'
 import { devBus } from '../devToolbar/devBus'
 import { getDB } from '../db/getDB'
 import { DuckDBDataProtocol } from '@duckdb/duckdb-wasm'
@@ -16,12 +13,12 @@ const FILE_PLACEHOLDER = '${file}'
  *
  * A provider reads its export file directly in DuckDB through a staging SQL
  * file (`stg_<provider>.sql`, next to the provider) that selects the file's
- * valid streams in the canonical StreamRecord columns, plus any extra column
- * the provider keeps (e.g. Spotify's reason_end, used by SkipRate).
- *
- * @typeParam TRawData - The raw data type from the provider's export file
+ * valid streams (with a track URI, track metadata and at least 30 s played)
+ * in the canonical columns track_uri, track_name, artist_name, album_name,
+ * ts (text), ms_played (double) and platform, plus any extra column the
+ * provider keeps (e.g. Spotify's reason_end, used by SkipRate).
  */
-export abstract class StreamProvider<TRawData = unknown> {
+export abstract class StreamProvider {
     abstract readonly name: string
 
     abstract readonly filePattern: RegExp
@@ -34,11 +31,8 @@ export abstract class StreamProvider<TRawData = unknown> {
 
     readonly experimental: boolean = false
 
-    /**
-     * Staging SQL reading the file `${file}` (a string literal). Providers
-     * that do not define it yet go through readFile + transform.
-     */
-    readonly stagingSql?: string
+    /** Staging SQL reading the file `${file}` (a string literal). */
+    abstract readonly stagingSql: string
 
     /**
      * Optional SQL listing, as `column_name`, the staged columns the file
@@ -66,22 +60,6 @@ export abstract class StreamProvider<TRawData = unknown> {
     }
 
     /**
-     * Read and parse file content into raw data
-     *
-     * @param file - File to read
-     * @returns Promise resolving to raw data array
-     */
-    readFile?(file: File): Promise<TRawData[]>
-
-    /**
-     * Transform provider-specific raw data into canonical StreamRecord format
-     *
-     * @param rawData - Raw data from provider's export file
-     * @returns Array of normalized stream records
-     */
-    transform?(rawData: TRawData[]): StreamRecord[]
-
-    /**
      * Error thrown when the staging SQL cannot read the file. Providers
      * override it to explain what their export should look like.
      */
@@ -99,9 +77,7 @@ export abstract class StreamProvider<TRawData = unknown> {
      */
     async processFile(file: File, table: string): Promise<number> {
         const start = performance.now()
-        const recordCount = this.stagingSql
-            ? await this.stage(this.stagingSql, file, table)
-            : await this.stageRecords(file, table)
+        const recordCount = await this.stage(file, table)
         devBus.emit('stream:parsed', {
             provider: this.name,
             fileName: file.name,
@@ -111,11 +87,7 @@ export abstract class StreamProvider<TRawData = unknown> {
         return recordCount
     }
 
-    private async stage(
-        stagingSql: string,
-        file: File,
-        table: string
-    ): Promise<number> {
+    private async stage(file: File, table: string): Promise<number> {
         const { db, conn } = await getDB()
         // A generated name keeps the user's file name out of the SQL text.
         const extension = /\.\w+$/.exec(file.name)?.[0] ?? ''
@@ -130,7 +102,7 @@ export abstract class StreamProvider<TRawData = unknown> {
             sql.replaceAll(FILE_PLACEHOLDER, `'${fileName}'`)
         try {
             await conn.query(
-                `CREATE OR REPLACE TEMP TABLE ${table} AS\n${bind(stagingSql)}`
+                `CREATE OR REPLACE TEMP TABLE ${table} AS\n${bind(this.stagingSql)}`
             )
             const result = await conn.query(
                 `SELECT count(*)::INTEGER AS n FROM ${table}`
@@ -177,26 +149,5 @@ export abstract class StreamProvider<TRawData = unknown> {
                 `ALTER TABLE ${table} DROP COLUMN "${column.replaceAll('"', '""')}"`
             )
         }
-    }
-
-    private async stageRecords(file: File, table: string): Promise<number> {
-        if (!this.readFile || !this.transform) {
-            throw new Error(
-                `${this.name} defines neither stagingSql nor readFile + transform`
-            )
-        }
-        const rawData = await this.readFile(file)
-        const records = this.transform(rawData)
-            .filter(isValidStreamRecord)
-            .filter(isLongEnoughStream)
-        if (records.length > 0) {
-            const { conn } = await getDB()
-            await conn.query(`DROP TABLE IF EXISTS ${table}`)
-            await conn.insertArrowTable(tableFromJSON(records), {
-                name: table,
-                create: true,
-            })
-        }
-        return records.length
     }
 }
