@@ -1,13 +1,20 @@
+import { tableFromJSON } from 'apache-arrow'
 import type { StreamRecord } from './types'
 import { isValidStreamRecord, isLongEnoughStream } from './validation'
 import { devBus } from '../devToolbar/devBus'
+import { getDB } from '../db/getDB'
+import { DuckDBDataProtocol } from '@duckdb/duckdb-wasm'
+
+/** Placeholder of a staging SQL file, replaced by the registered file name. */
+const FILE_PLACEHOLDER = '${file}'
 
 /**
  * Abstract base class for stream provider adapters.
  *
- * Each provider must implement this interface to transform
- * their specific data format into the canonical StreamRecord
- * format.
+ * A provider reads its export file directly in DuckDB through a staging SQL
+ * file (`stg_<provider>.sql`, next to the provider) that selects the file's
+ * valid streams in the canonical StreamRecord columns, plus any extra column
+ * the provider keeps (e.g. Spotify's reason_end, used by SkipRate).
  *
  * @typeParam TRawData - The raw data type from the provider's export file
  */
@@ -23,6 +30,12 @@ export abstract class StreamProvider<TRawData = unknown> {
     abstract readonly fileContentType: string
 
     readonly experimental: boolean = false
+
+    /**
+     * Staging SQL reading the file registered as `${file}`. Providers that do
+     * not define it yet go through readFile + transform.
+     */
+    readonly stagingSql?: string
 
     /**
      * Validate if a file belongs to this provider
@@ -51,44 +64,77 @@ export abstract class StreamProvider<TRawData = unknown> {
     abstract transform(rawData: TRawData[]): StreamRecord[]
 
     /**
-     * Validate stream records and filter out invalid ones
-     *
-     * @param records - Records to validate
-     * @returns Array of valid stream records
+     * Error thrown when the staging SQL cannot read the file. Providers
+     * override it to explain what their export should look like.
      */
-    private validate(records: Partial<StreamRecord>[]): StreamRecord[] {
-        return records.filter(isValidStreamRecord)
+    protected stagingError(error: unknown): unknown {
+        return error
     }
 
     /**
-     * Filter stream records based on provider-specific criteria
-     * Default implementation filters out streams shorter than 30 seconds
-     *
-     * @param records - Valid stream records to filter
-     * @returns Filtered stream records
-     */
-    private filter(records: StreamRecord[]): StreamRecord[] {
-        return records.filter(isLongEnoughStream)
-    }
-
-    /**
-     * Process a file through the complete data pipeline
+     * Process a file through the complete data pipeline: stage its valid
+     * streams into a new `table`.
      *
      * @param file - File to process
-     * @returns Promise resolving to validated and filtered stream records
+     * @param table - Name of the table to create with the file's streams
+     * @returns Promise resolving to the number of staged streams
      */
-    async processFile(file: File): Promise<StreamRecord[]> {
+    async processFile(file: File, table: string): Promise<number> {
         const start = performance.now()
-        const rawData = await this.readFile(file)
-        const transformedData = this.transform(rawData)
-        const validatedData = this.validate(transformedData)
-        const filteredData = this.filter(validatedData)
+        const recordCount = this.stagingSql
+            ? await this.stage(this.stagingSql, file, table)
+            : await this.stageRecords(file, table)
         devBus.emit('stream:parsed', {
             provider: this.name,
             fileName: file.name,
-            recordCount: filteredData.length,
+            recordCount,
             durationMs: performance.now() - start,
         })
-        return filteredData
+        return recordCount
+    }
+
+    private async stage(
+        stagingSql: string,
+        file: File,
+        table: string
+    ): Promise<number> {
+        const { db, conn } = await getDB()
+        // A generated name keeps the user's file name out of the SQL text.
+        const fileName = `${table}${file.name.slice(file.name.lastIndexOf('.'))}`
+        await db.registerFileHandle(
+            fileName,
+            file,
+            DuckDBDataProtocol.BROWSER_FILEREADER,
+            true
+        )
+        try {
+            await conn.query(
+                `CREATE OR REPLACE TEMP TABLE ${table} AS\n${stagingSql.replaceAll(FILE_PLACEHOLDER, fileName)}`
+            )
+        } catch (error) {
+            throw this.stagingError(error)
+        } finally {
+            await db.dropFile(fileName)
+        }
+        const result = await conn.query(
+            `SELECT count(*)::INTEGER AS n FROM ${table}`
+        )
+        return result.toArray()[0].toJSON().n as number
+    }
+
+    private async stageRecords(file: File, table: string): Promise<number> {
+        const rawData = await this.readFile(file)
+        const records = this.transform(rawData)
+            .filter(isValidStreamRecord)
+            .filter(isLongEnoughStream)
+        if (records.length > 0) {
+            const { conn } = await getDB()
+            await conn.query(`DROP TABLE IF EXISTS ${table}`)
+            await conn.insertArrowTable(tableFromJSON(records), {
+                name: table,
+                create: true,
+            })
+        }
+        return records.length
     }
 }

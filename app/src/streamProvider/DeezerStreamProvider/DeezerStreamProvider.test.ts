@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { stagedRecords } from '../__tests__/stagedRecords'
 import { DeezerStreamProvider } from './DeezerStreamProvider'
 import type { DeezerRawStreamRecord } from './types'
 import type { StreamRecord } from '../types'
@@ -235,6 +236,7 @@ describe('DeezerStreamProvider', () => {
             const longRecord = { ...RAW_RECORD, 'Listening Time': '180' }
 
             const mockConn = {
+                insertArrowTable: vi.fn(),
                 query: vi.fn().mockResolvedValue({
                     toArray: () =>
                         [shortRecord, longRecord].map((r) => ({
@@ -259,7 +261,11 @@ describe('DeezerStreamProvider', () => {
                 { type: XLSX_TYPE }
             )
 
-            const result = await provider.processFile(file)
+            const result = await stagedRecords(
+                provider,
+                file,
+                mockConn.insertArrowTable
+            )
 
             expect(result).toHaveLength(1)
             expect(result[0].ms_played).toBe(180000)

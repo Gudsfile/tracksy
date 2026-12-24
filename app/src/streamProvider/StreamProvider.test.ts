@@ -1,21 +1,44 @@
-import { describe, it, expect, vi } from 'vitest'
+// @vitest-environment node
+import {
+    afterAll,
+    beforeAll,
+    beforeEach,
+    describe,
+    it,
+    expect,
+    vi,
+} from 'vitest'
 import { StreamProvider } from './StreamProvider'
 import type { StreamRecord } from './types'
-import * as validation from './validation'
 import { devBus } from '../devToolbar/devBus'
+import * as getDB from '../db/getDB'
+import { createTestDuckDB, type TestDuckDB } from '../db/__tests__/wasmDuckDB'
+import { stagedRecords } from './__tests__/stagedRecords'
 
-type TestRawData = {
-    foo: string
+class StagedProvider extends StreamProvider {
+    name = 'staged'
+    displayName = 'Staged Provider'
+    acceptedFormats = 'JSON'
+    filePattern = /\.json$/
+    fileContentType = 'application/json'
+    readonly stagingSql = `SELECT * FROM read_json('\${file}', format = 'array') WHERE ms_played >= 30000`
+
+    readFile = vi.fn(async () => [])
+    transform = vi.fn(() => [])
+
+    protected stagingError(error: unknown): Error {
+        return new Error('Not a staged export', { cause: error })
+    }
 }
 
-class TestProvider extends StreamProvider<TestRawData> {
-    name = 'test'
-    displayName = 'Test Provider'
+class RecordsProvider extends StreamProvider<{ foo: string }> {
+    name = 'records'
+    displayName = 'Records Provider'
     acceptedFormats = 'TestFormat'
     filePattern = /.*/
     fileContentType = 'application/json'
 
-    readFile = vi.fn(async (): Promise<TestRawData[]> => [{ foo: 'bar' }])
+    readFile = vi.fn(async () => [{ foo: 'bar' }])
 
     transform = vi.fn(() => [
         {
@@ -28,43 +51,126 @@ class TestProvider extends StreamProvider<TestRawData> {
             platform: 'dummy',
             extra: 'should be preserved',
         } satisfies StreamRecord & { extra: string },
+        {
+            track_uri: 'uri',
+            track_name: 'too short',
+            artist_name: 'artist',
+            album_name: 'album',
+            ts: '2006-04-23',
+            ms_played: 29999,
+            platform: 'dummy',
+        },
+        {
+            track_uri: null,
+            track_name: 'podcast',
+            ts: '2006-04-23',
+            ms_played: 40000,
+        } as unknown as StreamRecord,
     ])
 }
 
-describe('processFile pipeline', () => {
-    it('should process a file and return cleaned, validated and filtered records', async () => {
-        const provider = new TestProvider()
+describe('processFile with a staging SQL file', () => {
+    let engine: TestDuckDB
 
-        vi.spyOn(validation, 'isValidStreamRecord').mockReturnValue(true)
-        vi.spyOn(validation, 'isLongEnoughStream').mockReturnValue(true)
-
-        const result = await provider.processFile(new File([''], 'test.json'))
-
-        expect(result).toHaveLength(1)
-        expect(result[0]).toHaveProperty('extra', 'should be preserved')
-
-        expect(provider.transform).toHaveBeenCalledWith([{ foo: 'bar' }])
-        expect(validation.isValidStreamRecord).toHaveBeenCalledTimes(1)
-        expect(validation.isLongEnoughStream).toHaveBeenCalledTimes(1)
+    beforeAll(async () => {
+        engine = await createTestDuckDB()
     })
 
-    it('emits stream:parsed with the parsed file name', async () => {
-        const provider = new TestProvider()
-        vi.spyOn(validation, 'isValidStreamRecord').mockReturnValue(true)
-        vi.spyOn(validation, 'isLongEnoughStream').mockReturnValue(true)
+    afterAll(() => {
+        engine.close()
+    })
+
+    beforeEach(() => {
+        vi.spyOn(getDB, 'getDB').mockResolvedValue({
+            db: engine.db,
+            conn: engine.conn,
+        })
+    })
+
+    const file = (content: unknown, name = "Bob's history.json") =>
+        new File([JSON.stringify(content)], name)
+
+    it('stages the rows the SQL selects into the given table', async () => {
+        const provider = new StagedProvider()
+
+        const count = await provider.processFile(
+            file([
+                { track_uri: 'a', ms_played: 30000 },
+                { track_uri: 'b', ms_played: 29999 },
+            ]),
+            'stg_unit'
+        )
+
+        expect(count).toBe(1)
+        expect(
+            await engine.rows('SELECT track_uri, ms_played FROM stg_unit')
+        ).toEqual([{ track_uri: 'a', ms_played: 30000n }])
+    })
+
+    it('registers the file under a generated name and drops it afterwards', async () => {
+        const registerSpy = vi.spyOn(engine.db, 'registerFileHandle')
+        const dropSpy = vi.spyOn(engine.db, 'dropFile')
+
+        await new StagedProvider().processFile(
+            file([{ track_uri: 'a', ms_played: 40000 }]),
+            'stg_unit'
+        )
+
+        expect(registerSpy).toHaveBeenCalledWith(
+            'stg_unit.json',
+            expect.any(File),
+            expect.anything(),
+            true
+        )
+        expect(dropSpy).toHaveBeenCalledWith('stg_unit.json')
+    })
+
+    it('throws the provider error and drops the file when the SQL fails', async () => {
+        const dropSpy = vi.spyOn(engine.db, 'dropFile')
+
+        await expect(
+            new StagedProvider().processFile(
+                new File(['{not json'], 'broken.json'),
+                'stg_unit'
+            )
+        ).rejects.toThrow('Not a staged export')
+        expect(dropSpy).toHaveBeenCalledWith('stg_unit.json')
+    })
+
+    it('emits stream:parsed with the staged record count', async () => {
         const emitSpy = vi.spyOn(devBus, 'emit').mockImplementation(() => {})
 
-        await provider.processFile(
-            new File([''], 'Streaming_History_Audio_2024.json')
+        await new StagedProvider().processFile(
+            file([{ track_uri: 'a', ms_played: 40000 }], 'a.json'),
+            'stg_unit'
         )
 
         expect(emitSpy).toHaveBeenCalledWith(
             'stream:parsed',
             expect.objectContaining({
-                provider: 'test',
-                fileName: 'Streaming_History_Audio_2024.json',
+                provider: 'staged',
+                fileName: 'a.json',
                 recordCount: 1,
             })
         )
+    })
+})
+
+describe('processFile without a staging SQL file', () => {
+    it('stages the valid, long enough records, extra keys included', async () => {
+        const provider = new RecordsProvider()
+
+        const records = await stagedRecords(
+            provider,
+            new File([''], 'test.json')
+        )
+
+        expect(provider.transform).toHaveBeenCalledWith([{ foo: 'bar' }])
+        expect(records).toEqual([
+            expect.objectContaining({
+                track_name: 'track',
+                extra: 'should be preserved',
+            }),
+        ])
     })
 })

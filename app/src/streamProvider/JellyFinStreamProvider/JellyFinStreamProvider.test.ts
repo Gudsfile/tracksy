@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { stagedRecords } from '../__tests__/stagedRecords'
 import { JellyFinStreamProvider } from './JellyFinStreamProvider'
 import type { JellyFinRawRecord } from './types'
 import type { StreamRecord } from '../types'
@@ -207,6 +208,7 @@ describe('JellyFinStreamProvider', () => {
             const longRecord = { ...RAW_AUDIO, PlayDuration: '180' }
 
             const mockConn = {
+                insertArrowTable: vi.fn(),
                 query: vi.fn().mockResolvedValue({
                     toArray: () =>
                         [shortRecord, longRecord].map((r) => ({
@@ -228,7 +230,11 @@ describe('JellyFinStreamProvider', () => {
             const file = mockFile(new ArrayBuffer(8), 'playback_report.csv', {
                 type: CSV_TYPE,
             })
-            const result = await provider.processFile(file)
+            const result = await stagedRecords(
+                provider,
+                file,
+                mockConn.insertArrowTable
+            )
 
             expect(result).toHaveLength(1)
             expect(result[0].ms_played).toBe(180000)

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { stagedRecords } from '../__tests__/stagedRecords'
 import { SpotifyStreamProvider } from './SpotifyStreamProvider'
 import type { SpotifyRawStreamRecord } from './types'
 import { type StreamRecord } from '../types'
@@ -199,7 +200,7 @@ describe('SpotifyStreamProvider', () => {
                 { type: 'application/json' }
             )
 
-            const result = await provider.processFile(file)
+            const result = await stagedRecords(provider, file)
 
             const expected: StreamRecord = {
                 track_uri: 'spotify:track:123',
@@ -240,7 +241,7 @@ describe('SpotifyStreamProvider', () => {
                 { type: 'application/json' }
             )
 
-            const result = await provider.processFile(file)
+            const result = await stagedRecords(provider, file)
             expect(result).toHaveLength(0)
         })
 
@@ -264,7 +265,7 @@ describe('SpotifyStreamProvider', () => {
                 { type: 'application/json' }
             )
 
-            const result = await provider.processFile(file)
+            const result = await stagedRecords(provider, file)
 
             expect(result).toHaveLength(1)
             expect(result[0]).toHaveProperty(
