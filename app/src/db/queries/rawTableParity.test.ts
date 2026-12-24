@@ -181,6 +181,33 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
         )
     }
 
+    /**
+     * The fixture rewritten without some of its columns, `read` being the
+     * DuckDB reader call for `'${source}'` and `options` the COPY options.
+     */
+    async function withoutColumns(
+        name: string,
+        read: string,
+        options: string,
+        dropped: string[]
+    ): Promise<File> {
+        const source = `_source_${name}`
+        await engine.db.registerFileBuffer(
+            source,
+            new Uint8Array(fixtureBytes(name))
+        )
+        try {
+            const bytes = engine.copyTo(
+                `SELECT * EXCLUDE (${dropped.map((c) => `"${c}"`).join(', ')}) FROM ${read.replace('${source}', source)}`,
+                name,
+                options
+            )
+            return new File([new Uint8Array(bytes)], name)
+        } finally {
+            await engine.db.dropFile(source)
+        }
+    }
+
     async function count(sql: string): Promise<number> {
         const [row] = await engine.rows(
             `SELECT count(*)::INTEGER AS n FROM (${sql})`
@@ -210,7 +237,7 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
         await insertFilesInDatabase(convertArrayToFileList(files))
         for (const table of COMPARED_TABLES) {
             await engine.conn.query(
-                `CREATE TABLE new_${table} AS SELECT * FROM ${table}`
+                `CREATE OR REPLACE TABLE new_${table} AS SELECT * FROM ${table}`
             )
         }
 
@@ -428,6 +455,17 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
                 .filter((name) => name !== FIXTURES.spotify)
                 .map((name) => fixture(name)),
         ])
+    })
+
+    it('matches when the Deezer sheet lacks optional columns', async () => {
+        const deezer = await withoutColumns(
+            FIXTURES.deezer,
+            `read_xlsx('\${source}', sheet = '10_listeningHistory')`,
+            "FORMAT xlsx, SHEET '10_listeningHistory', HEADER true",
+            ['IP Address', 'Platform Name']
+        )
+        await expectParity([deezer])
+        await expectParity([realOrderSpotifyFile(), deezer])
     })
 
     it('matches when some files hold no stream', async () => {

@@ -39,6 +39,12 @@ export function useStagingDB({ excel = false } = {}) {
             expect(rows).toHaveLength(count)
             return rows
         },
+        /** A file holding the result of `sql`, written by COPY ... TO. */
+        file: (sql: string, name: string, options: string) =>
+            new File(
+                [new Uint8Array(engine.copyTo(sql, `_${name}`, options))],
+                name
+            ),
         /** Name and type of the columns of the last staged file. */
         columns: () =>
             engine.rows(

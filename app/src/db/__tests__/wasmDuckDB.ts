@@ -1,4 +1,6 @@
 import { createRequire } from 'node:module'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import {
     createDuckDB,
@@ -19,6 +21,8 @@ export type TestDuckDB = {
     db: AsyncDuckDB
     conn: AsyncDuckDBConnection
     rows: (sql: string) => Promise<Record<string, unknown>[]>
+    /** Writes the query result with COPY ... TO and returns the bytes. */
+    copyTo: (sql: string, name: string, options: string) => Uint8Array
     close: () => void
 }
 
@@ -76,6 +80,17 @@ export async function createTestDuckDB(): Promise<TestDuckDB> {
                 .query(sql)
                 .toArray()
                 .map((row) => row.toJSON()),
+        copyTo: (sql, name, options) => {
+            // The Node runtime writes to the real file system.
+            const dir = mkdtempSync(path.join(tmpdir(), 'tracksy-'))
+            const target = path.join(dir, name)
+            try {
+                connection.query(`COPY (${sql}) TO '${target}' (${options})`)
+                return new Uint8Array(readFileSync(target))
+            } finally {
+                rmSync(dir, { recursive: true, force: true })
+            }
+        },
         close: () => {
             connection.close()
             bindings.reset()

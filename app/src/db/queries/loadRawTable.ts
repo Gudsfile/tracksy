@@ -106,7 +106,7 @@ function compare(a: number[], b: number[]): number {
  * when any step fails: it is replaced in a single transaction.
  *
  * Accepted gaps of the staging SQL files with the legacy pipeline, besides
- * the column ones above, each pinned by its provider's tests:
+ * the column ones above (provider tests pin the deterministic ones):
  * - Spotify: a column keeps its type when its first value has another JSON
  *   type (the legacy inference then made, e.g., a flag column VARCHAR); an
  *   object or array is written as JSON in a text column, where JS wrote
@@ -116,6 +116,11 @@ function compare(a: number[], b: number[]): number {
  *   is not an object (a number, string or array) or a record with a
  *   duplicate key fails the import, where the legacy pipeline dropped the
  *   element or kept the key's last value.
+ * - Deezer: a dropped row (shorter than 30 s, or without text track columns)
+ *   without a text Date may no longer fail the import.
+ * - Text durations are parsed as DuckDB doubles rather than with JS Number()
+ *   (Deezer): 'inf' and '1_000' now parse, hexadecimal ('0x10'), binary and
+ *   octal numbers no longer do.
  *
  * @returns the number of streams loaded into music_streams_raw
  */
