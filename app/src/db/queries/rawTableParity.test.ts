@@ -24,6 +24,7 @@ import {
 } from 'vitest'
 import * as getDB from '../getDB'
 import * as dataSignal from '../dataSignal'
+import * as precompute from '../precompute'
 import { precomputeDerivedTables } from '../precompute'
 import { createTestDuckDB, type TestDuckDB } from '../__tests__/wasmDuckDB'
 import { convertArrayToFileList } from '../../utils/convertArrayToFileList'
@@ -182,14 +183,15 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
     }
 
     /**
-     * The fixture rewritten without some of its columns, `read` being the
-     * DuckDB reader call for `'${source}'` and `options` the COPY options.
+     * The fixture rewritten by DuckDB: `read` is the reader call for
+     * `'${source}'`, `projection` what to select from it, `options` the COPY
+     * options of the rewritten file.
      */
-    async function withoutColumns(
+    async function rewritten(
         name: string,
         read: string,
-        options: string,
-        dropped: string[]
+        projection: string,
+        options: string
     ): Promise<File> {
         const source = `_source_${name}`
         await engine.db.registerFileBuffer(
@@ -198,7 +200,7 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
         )
         try {
             const bytes = engine.copyTo(
-                `SELECT * EXCLUDE (${dropped.map((c) => `"${c}"`).join(', ')}) FROM ${read.replace('${source}', source)}`,
+                `SELECT ${projection} FROM ${read.replace('${source}', source)}`,
                 name,
                 options
             )
@@ -222,20 +224,22 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
      *
      * `anyColumnOrder` only compares the columns as a set; `legacyValue` maps
      * a column to the SQL expression of its expected value in the staged
-     * tables, for the documented gaps.
+     * tables, for the documented gaps; `tables` restricts the comparison.
      */
     async function expectParity(
         files: File[],
         {
             anyColumnOrder = false,
             legacyValue = {},
+            tables = COMPARED_TABLES,
         }: {
             anyColumnOrder?: boolean
             legacyValue?: Record<string, string>
+            tables?: string[]
         } = {}
     ) {
         await insertFilesInDatabase(convertArrayToFileList(files))
-        for (const table of COMPARED_TABLES) {
+        for (const table of tables) {
             await engine.conn.query(
                 `CREATE OR REPLACE TABLE new_${table} AS SELECT * FROM ${table}`
             )
@@ -244,7 +248,7 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
         await legacyBuildRawTable(engine, files)
         await precomputeDerivedTables(engine.conn)
 
-        for (const table of COMPARED_TABLES) {
+        for (const table of tables) {
             const legacyColumns = await columns(table)
             const stagedColumns = await columns(`new_${table}`)
             if (anyColumnOrder) {
@@ -458,15 +462,119 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
     })
 
     it('matches when the Deezer sheet lacks optional columns', async () => {
-        const deezer = await withoutColumns(
+        const deezer = await rewritten(
             FIXTURES.deezer,
             `read_xlsx('\${source}', sheet = '10_listeningHistory')`,
-            "FORMAT xlsx, SHEET '10_listeningHistory', HEADER true",
-            ['IP Address', 'Platform Name']
+            `* EXCLUDE ("IP Address", "Platform Name")`,
+            "FORMAT xlsx, SHEET '10_listeningHistory', HEADER true"
         )
         await expectParity([deezer])
         await expectParity([realOrderSpotifyFile(), deezer])
     })
+
+    it.each([
+        [
+            'naive timestamps',
+            // Through epoch milliseconds: strftime and casts of a TIMESTAMPTZ
+            // depend on whether ICU is loaded and on the host time zone.
+            `* REPLACE (strftime(epoch_ms(epoch_ms("Event Start Timestamp")), '%Y-%m-%d %H:%M:%S') AS "Event Start Timestamp")`,
+        ],
+        [
+            'epoch milliseconds',
+            `* REPLACE (epoch_ms("Event Start Timestamp") AS "Event Start Timestamp")`,
+        ],
+        [
+            'no optional column',
+            `* EXCLUDE ("Album Name", "Device Type", "Container Origin Type")`,
+        ],
+    ])('matches on an Apple Music CSV with %s', async (_case, projection) => {
+        const apple = await rewritten(
+            FIXTURES.appleMusic,
+            `read_csv('\${source}', header = true)`,
+            projection,
+            'FORMAT csv, HEADER true'
+        )
+        await expectParity([apple])
+        await expectParity([realOrderSpotifyFile(), apple])
+    })
+
+    it('applies every Apple Music filter, as the legacy pipeline did', async () => {
+        // Plays whose duration is a multiple of 7 become videos.
+        const apple = await rewritten(
+            FIXTURES.appleMusic,
+            `read_csv('\${source}', header = true)`,
+            `* REPLACE (if("Play Duration Milliseconds" % 7 = 0, 'VIDEO', "Media Type") AS "Media Type")`,
+            'FORMAT csv, HEADER true'
+        )
+        await engine.db.registerFileBuffer(
+            '_apple.csv',
+            new Uint8Array(fixtureBytes(FIXTURES.appleMusic))
+        )
+        const plays = `SELECT * FROM read_csv('_apple.csv', header = true)`
+        const radio = `${plays} WHERE "Container Origin Type" = 'STREAM_RADIO_STATION'`
+        const short = `${plays} WHERE "Container Origin Type" IS NULL AND "Play Duration Milliseconds" < 30000`
+        const video = `${plays} WHERE "Container Origin Type" IS NULL AND "Play Duration Milliseconds" >= 30000 AND "Play Duration Milliseconds" % 7 = 0`
+        const total = await count(plays)
+        const removed = [
+            await count(radio),
+            await count(short),
+            await count(video),
+        ]
+        await engine.db.dropFile('_apple.csv')
+
+        expect(removed.every((n) => n > 0)).toBe(true)
+        expect(await expectParity([apple])).toBe(
+            total - removed.reduce((a, b) => a + b, 0)
+        )
+    })
+
+    it('matches on an Apple Music CSV with text timestamps, before precompute', async () => {
+        // Neither pipeline gets past precompute's ts cast with such values.
+        vi.spyOn(precompute, 'precomputeDerivedTables').mockResolvedValue()
+        const apple = await rewritten(
+            FIXTURES.appleMusic,
+            `read_csv('\${source}', header = true)`,
+            `* REPLACE ('at ' || "Event Start Timestamp" AS "Event Start Timestamp")`,
+            'FORMAT csv, HEADER true'
+        )
+        await expectParity([apple], { tables: [RAW_TABLE] })
+    })
+
+    /** Both pipelines, precompute included, fail on the files. */
+    async function expectBothReject(files: File[], error: RegExp) {
+        await expect(
+            insertFilesInDatabase(convertArrayToFileList(files))
+        ).rejects.toThrow(error)
+        await expect(
+            legacyBuildRawTable(engine, files).then(() =>
+                precomputeDerivedTables(engine.conn)
+            )
+        ).rejects.toThrow(error)
+    }
+
+    it.each([
+        [
+            'UTC timestamps',
+            `* REPLACE (if("Play Duration Milliseconds" % 11 = 0, NULL, "Event Start Timestamp") AS "Event Start Timestamp")`,
+        ],
+        [
+            'naive timestamps',
+            `* REPLACE (if("Play Duration Milliseconds" % 11 = 0, NULL, strftime(epoch_ms(epoch_ms("Event Start Timestamp")), '%Y-%m-%d %H:%M:%S')) AS "Event Start Timestamp")`,
+        ],
+    ])(
+        'fails on an Apple Music CSV with %s and blank cells, as the legacy pipeline did',
+        async (_case, projection) => {
+            // A kept play without a timestamp gets ts '', which precompute
+            // cannot cast.
+            const apple = await rewritten(
+                FIXTURES.appleMusic,
+                `read_csv('\${source}', header = true)`,
+                projection,
+                'FORMAT csv, HEADER true'
+            )
+            await expectBothReject([apple], /Conversion Error/)
+        }
+    )
 
     it('matches when some files hold no stream', async () => {
         await expectParity([
