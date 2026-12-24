@@ -21,7 +21,7 @@ class StagedProvider extends StreamProvider {
     acceptedFormats = 'JSON'
     filePattern = /\.json$/
     fileContentType = 'application/json'
-    readonly stagingSql = `SELECT * FROM read_json('\${file}', format = 'array') WHERE ms_played >= 30000`
+    readonly stagingSql = `SELECT * FROM read_json(\${file}, format = 'array') WHERE ms_played >= 30000`
 
     readFile = vi.fn(async () => [])
     transform = vi.fn(() => [])
@@ -135,6 +135,50 @@ describe('processFile with a staging SQL file', () => {
             )
         ).rejects.toThrow('Not a staged export')
         expect(dropSpy).toHaveBeenCalledWith('stg_unit.json')
+    })
+
+    const stagedTables = () =>
+        engine.rows(
+            `SELECT table_name FROM duckdb_tables() WHERE table_name = 'stg_unit'`
+        )
+
+    it('drops the staged table when a step after staging fails', async () => {
+        const provider = new (class extends StagedProvider {
+            readonly providedColumnsSql = `SELECT error('Columns failed') AS column_name`
+        })()
+
+        await expect(
+            provider.processFile(
+                file([{ track_uri: 'a', ms_played: 40000 }]),
+                'stg_unit'
+            )
+        ).rejects.toThrow('Not a staged export')
+        expect(await stagedTables()).toEqual([])
+    })
+
+    it('runs the rejection SQL on a file without streams only', async () => {
+        const provider = new (class extends StagedProvider {
+            readonly noStreamRejectionSql = `SELECT error('Rejected') FROM read_text(\${file}) WHERE content LIKE '%flagged%'`
+        })()
+
+        await expect(
+            provider.processFile(
+                file([{ track_uri: 'flagged', ms_played: 1 }]),
+                'stg_unit'
+            )
+        ).rejects.toMatchObject({
+            message: 'Not a staged export',
+            cause: expect.objectContaining({
+                message: expect.stringContaining('Rejected'),
+            }),
+        })
+        expect(await stagedTables()).toEqual([])
+        expect(
+            await provider.processFile(
+                file([{ track_uri: 'flagged', ms_played: 40000 }]),
+                'stg_unit'
+            )
+        ).toBe(1)
     })
 
     it('emits stream:parsed with the staged record count', async () => {

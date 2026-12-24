@@ -54,3 +54,4 @@ step = interval 1 month
 entity_column = track_uri
 firstDateTrunc = first_date
 new_condition = true
+file = 'staged.json'

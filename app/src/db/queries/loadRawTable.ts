@@ -105,6 +105,18 @@ function compare(a: number[], b: number[]): number {
  * music_streams_raw is left untouched when no file holds a valid stream or
  * when any step fails: it is replaced in a single transaction.
  *
+ * Accepted gaps of the staging SQL files with the legacy pipeline, besides
+ * the column ones above, each pinned by its provider's tests:
+ * - Spotify: a column keeps its type when its first value has another JSON
+ *   type (the legacy inference then made, e.g., a flag column VARCHAR); an
+ *   object or array is written as JSON in a text column, where JS wrote
+ *   String(value), and read as NaN in offline_timestamp or a flag, where JS
+ *   used Number(value) ([] gave 0, [5] gave 5); a text number there is
+ *   parsed as a DuckDB double rather than with JS Number(). An element that
+ *   is not an object (a number, string or array) or a record with a
+ *   duplicate key fails the import, where the legacy pipeline dropped the
+ *   element or kept the key's last value.
+ *
  * @returns the number of streams loaded into music_streams_raw
  */
 export async function loadRawTable(

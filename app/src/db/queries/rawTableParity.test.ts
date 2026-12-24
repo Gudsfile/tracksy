@@ -67,8 +67,11 @@ function fixture(name: string, as = name): File {
 
 type SpotifyRecord = Record<string, unknown>
 
+/** The Spotify fixture's records, keys in the order of a real export. */
 function spotifyRecords(): SpotifyRecord[] {
-    return JSON.parse(fixtureBytes(FIXTURES.spotify).toString('utf8'))
+    return JSON.parse(fixtureBytes(FIXTURES.spotify).toString('utf8')).map(
+        (record: SpotifyRecord) => inOrder(record, SPOTIFY_EXPORT_KEY_ORDER)
+    )
 }
 
 function spotifyFile(name: string, records: SpotifyRecord[]): File {
@@ -109,26 +112,38 @@ const SPOTIFY_EXPORT_KEY_ORDER = [
     'incognito_mode',
 ]
 
-function inExportKeyOrder(record: SpotifyRecord): SpotifyRecord {
-    return Object.fromEntries(
-        SPOTIFY_EXPORT_KEY_ORDER.map((key) => [key, record[key]])
+/** Key order of a pre-2023 export: no audiobooks, decrypted IP. */
+const SPOTIFY_LEGACY_EXPORT_KEY_ORDER = [
+    'ts',
+    'username',
+    'platform',
+    'ms_played',
+    'conn_country',
+    'ip_addr_decrypted',
+    'user_agent_decrypted',
+    ...SPOTIFY_EXPORT_KEY_ORDER.slice(5).filter(
+        (key) => !key.startsWith('audiobook_')
+    ),
+]
+
+function inOrder(record: SpotifyRecord, keys: string[]): SpotifyRecord {
+    return Object.fromEntries(keys.map((key) => [key, record[key]]))
+}
+
+function asLegacyExport(record: SpotifyRecord, index: number): SpotifyRecord {
+    return inOrder(
+        {
+            ...record,
+            username: 'listener',
+            ip_addr_decrypted: record.ip_addr,
+            user_agent_decrypted: index % 2 ? 'unknown' : null,
+        },
+        SPOTIFY_LEGACY_EXPORT_KEY_ORDER
     )
 }
 
-/** A pre-2023 export: decrypted IP and user agent, username, no audiobooks. */
-function asLegacyExport(record: SpotifyRecord, index: number): SpotifyRecord {
-    const legacy: SpotifyRecord = Object.fromEntries(
-        Object.entries(record).filter(
-            ([key]) => !key.startsWith('audiobook_') && key !== 'ip_addr'
-        )
-    )
-    return {
-        ...legacy,
-        username: 'listener',
-        ip_addr_decrypted: record.ip_addr,
-        user_agent_decrypted: index % 2 ? 'unknown' : null,
-    }
-}
+const realOrderSpotifyFile = () =>
+    spotifyFile('Streaming_History_Audio_2006_100.json', spotifyRecords())
 
 describe('music_streams_raw parity with the legacy JS pipeline', () => {
     let engine: TestDuckDB
@@ -177,8 +192,21 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
      * Runs the production pipeline then the legacy one on the same files and
      * asserts every table they leave behind is identical: same columns in the
      * same order with the same types, same rows (as a multiset).
+     *
+     * `anyColumnOrder` only compares the columns as a set; `legacyValue` maps
+     * a column to the SQL expression of its expected value in the staged
+     * tables, for the documented gaps.
      */
-    async function expectParity(files: File[]) {
+    async function expectParity(
+        files: File[],
+        {
+            anyColumnOrder = false,
+            legacyValue = {},
+        }: {
+            anyColumnOrder?: boolean
+            legacyValue?: Record<string, string>
+        } = {}
+    ) {
         await insertFilesInDatabase(convertArrayToFileList(files))
         for (const table of COMPARED_TABLES) {
             await engine.conn.query(
@@ -191,12 +219,29 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
 
         for (const table of COMPARED_TABLES) {
             const legacyColumns = await columns(table)
-            expect(await columns(`new_${table}`), table).toEqual(legacyColumns)
-            const names = legacyColumns
-                .map(({ column_name }) => `"${column_name}"`)
-                .join(', ')
-            const legacy = `SELECT ${names} FROM ${table}`
-            const staged = `SELECT ${names} FROM new_${table}`
+            const stagedColumns = await columns(`new_${table}`)
+            if (anyColumnOrder) {
+                expect(stagedColumns, table).toEqual(
+                    expect.arrayContaining(legacyColumns)
+                )
+                expect(stagedColumns, table).toHaveLength(legacyColumns.length)
+            } else {
+                expect(stagedColumns, table).toEqual(legacyColumns)
+            }
+            const names = legacyColumns.map(({ column_name }) =>
+                String(column_name)
+            )
+            const legacy = `SELECT ${names
+                .map((name) => `"${name}"`)
+                .join(', ')} FROM ${table}`
+            const staged = `SELECT ${names
+                .map((name) =>
+                    (table === RAW_TABLE || table === TABLE) &&
+                    legacyValue[name]
+                        ? `${legacyValue[name]} AS "${name}"`
+                        : `"${name}"`
+                )
+                .join(', ')} FROM new_${table}`
             expect(await count(staged), table).toBe(await count(legacy))
             expect(await count(`${legacy} EXCEPT ALL ${staged}`), table).toBe(0)
             expect(await count(`${staged} EXCEPT ALL ${legacy}`), table).toBe(0)
@@ -204,18 +249,131 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
         return count(`SELECT * FROM ${RAW_TABLE}`)
     }
 
-    it.each(Object.entries(FIXTURES))(
+    it.each(Object.entries(FIXTURES).filter(([p]) => p !== 'spotify'))(
         'matches on the %s synthetic dataset',
         async (_provider, name) => {
             expect(await expectParity([fixture(name)])).toBeGreaterThan(0)
         }
     )
 
-    it('matches on a Spotify export in the real key order', async () => {
-        const records = spotifyRecords().map(inExportKeyOrder)
-        await expectParity([
+    it('matches on the spotify synthetic dataset, in the real key order', async () => {
+        expect(await expectParity([realOrderSpotifyFile()])).toBeGreaterThan(0)
+    })
+
+    it('orders Spotify columns as a real export, whatever the file key order (documented gap)', async () => {
+        // The generator sorts keys alphabetically; the legacy pipeline kept
+        // that order, the staging SQL always uses the real export's.
+        await expectParity([fixture(FIXTURES.spotify)], {
+            anyColumnOrder: true,
+        })
+        const legacyOrder = await columns(RAW_TABLE)
+        const stagedOrder = await columns(`new_${RAW_TABLE}`)
+        expect(stagedOrder).not.toEqual(legacyOrder)
+        expect(stagedOrder.slice(0, 3).map((c) => c.column_name)).toEqual([
+            'ts',
+            'platform',
+            'ms_played',
+        ])
+    })
+
+    it('reads a key missing from some records of a Spotify file as NULL (documented gap)', async () => {
+        // The legacy Arrow builder wrote a missing key as '' (VARCHAR).
+        const records = spotifyRecords().map((record, i) =>
+            i % 3
+                ? record
+                : Object.fromEntries(
+                      Object.entries(record).filter(
+                          ([key]) => key !== 'reason_end'
+                      )
+                  )
+        )
+        await expectParity(
+            [spotifyFile('Streaming_History_Audio_2006.json', records)],
+            { legacyValue: { reason_end: `coalesce(reason_end, '')` } }
+        )
+        expect(
+            await count(
+                `SELECT * FROM new_${RAW_TABLE} WHERE reason_end IS NULL`
+            )
+        ).toBeGreaterThan(0)
+    })
+
+    it('matches on Spotify records holding values of unexpected JSON types', async () => {
+        // The first record keeps every column's type, as the legacy Arrow
+        // inference took it from the first value.
+        const unexpected: [string, unknown[]][] = [
+            ['ts', [5, true, {}, []]],
+            ['spotify_track_uri', [5, false, {}]],
+            ['master_metadata_track_name', [5, true, ['a']]],
+            ['master_metadata_album_artist_name', [5, {}]],
+            ['master_metadata_album_album_name', [5, []]],
+            ['ms_played', ['40000', true, {}, [40000]]],
+            ['shuffle', ['yes', '', '1', ' 2 ', 0, 2, 0.5, [], {}]],
+            ['skipped', ['true', 'false', 1, 0]],
+            ['offline', ['0', 'x', 3]],
+            ['incognito_mode', ['', 1]],
+            [
+                'offline_timestamp',
+                ['12', '', ' ', '\t7\n', 'x', true, false, {}, '-1.5e3'],
+            ],
+            ['reason_end', [5, true, 2.5, -0]],
+            ['platform', [7, false]],
+        ]
+        const records = spotifyRecords()
+        let index = 1
+        for (const [key, values] of unexpected) {
+            for (const value of values) records[index++][key] = value
+        }
+
+        const rows = await expectParity([
             spotifyFile('Streaming_History_Audio_2006.json', records),
         ])
+        expect(rows).toBeLessThan(
+            records.filter((r) => r.spotify_track_uri !== null).length
+        )
+        expect(
+            await count(
+                `SELECT * FROM new_${RAW_TABLE} WHERE isnan(offline_timestamp)`
+            )
+        ).toBeGreaterThan(0)
+    })
+
+    it('applies every Spotify filter, as the legacy pipeline did', async () => {
+        const filters: [string, SpotifyRecord][] = [
+            [
+                'podcast episode',
+                {
+                    spotify_track_uri: null,
+                    master_metadata_track_name: null,
+                    master_metadata_album_artist_name: null,
+                    master_metadata_album_album_name: null,
+                    episode_name: 'Episode',
+                    episode_show_name: 'Show',
+                    spotify_episode_uri: 'spotify:episode:1',
+                },
+            ],
+            ['no track name', { master_metadata_track_name: null }],
+            ['no artist name', { master_metadata_album_artist_name: null }],
+            ['no album name', { master_metadata_album_album_name: null }],
+            ['no timestamp', { ts: null }],
+            ['shorter than 30 s', { ms_played: 29999 }],
+        ]
+        const records = spotifyRecords()
+        // The fixture's only invalid streams are the short ones.
+        const all = records.filter(
+            (record) => Number(record.ms_played) >= 30000
+        ).length
+        for (const [i, [, override]] of filters.entries()) {
+            const index = 1 + 2 * i
+            expect(records[index].ms_played).toBeGreaterThanOrEqual(30000)
+            records[index] = { ...records[index], ...override }
+        }
+
+        expect(
+            await expectParity([
+                spotifyFile('Streaming_History_Audio_2006.json', records),
+            ])
+        ).toBe(all - filters.length)
     })
 
     it('matches on a Spotify export split across several files', async () => {
@@ -239,8 +397,37 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
         ])
     })
 
+    it.each([
+        ['an empty Spotify file', '', false],
+        ['an empty Spotify file next to a valid one', '', true],
+        ['a Spotify file with a null record', '[null]', false],
+        [
+            'a Spotify file with a null record next to a valid one',
+            '[null]',
+            true,
+        ],
+    ])(
+        'fails on %s, as the legacy pipeline did',
+        async (_case, content, withValid) => {
+            const files = [
+                ...(withValid ? [realOrderSpotifyFile()] : []),
+                new File([content], 'Streaming_History_Audio_2005.json'),
+            ]
+
+            await expect(
+                insertFilesInDatabase(convertArrayToFileList(files))
+            ).rejects.toThrow()
+            await expect(legacyBuildRawTable(engine, files)).rejects.toThrow()
+        }
+    )
+
     it('matches on an upload mixing every provider', async () => {
-        await expectParity(Object.values(FIXTURES).map((name) => fixture(name)))
+        await expectParity([
+            realOrderSpotifyFile(),
+            ...Object.values(FIXTURES)
+                .filter((name) => name !== FIXTURES.spotify)
+                .map((name) => fixture(name)),
+        ])
     })
 
     it('matches when some files hold no stream', async () => {
