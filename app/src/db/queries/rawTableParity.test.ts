@@ -576,6 +576,47 @@ describe('music_streams_raw parity with the legacy JS pipeline', () => {
         }
     )
 
+    it.each([
+        [
+            'epoch milliseconds',
+            `* REPLACE (epoch_ms("DateCreated") AS "DateCreated")`,
+        ],
+        ['no ClientName', `* EXCLUDE ("ClientName")`],
+    ])('matches on a JellyFin report with %s', async (_case, projection) => {
+        const jellyfin = await rewritten(
+            FIXTURES.jellyfin,
+            `read_csv('\${source}', header = true)`,
+            projection,
+            'FORMAT csv, HEADER true'
+        )
+        await expectParity([jellyfin])
+        await expectParity([realOrderSpotifyFile(), jellyfin])
+    })
+
+    it('matches on a JellyFin report with text dates, before precompute', async () => {
+        // Neither pipeline gets past precompute's ts cast with such values.
+        vi.spyOn(precompute, 'precomputeDerivedTables').mockResolvedValue()
+        const jellyfin = await rewritten(
+            FIXTURES.jellyfin,
+            `read_csv('\${source}', header = true)`,
+            `* REPLACE (strftime("DateCreated", '%d/%m/%Y %H:%M') AS "DateCreated")`,
+            'FORMAT csv, HEADER true'
+        )
+        await expectParity([jellyfin], { tables: [RAW_TABLE] })
+    })
+
+    it('fails on a JellyFin report with blank dates, as the legacy pipeline did', async () => {
+        // A kept playback without a date gets ts 'nullZ', which precompute
+        // cannot cast.
+        const jellyfin = await rewritten(
+            FIXTURES.jellyfin,
+            `read_csv('\${source}', header = true)`,
+            `* REPLACE (if("PlayDuration" % 11 = 0, NULL, "DateCreated") AS "DateCreated")`,
+            'FORMAT csv, HEADER true'
+        )
+        await expectBothReject([jellyfin], /Conversion Error/)
+    })
+
     it('matches when some files hold no stream', async () => {
         await expectParity([
             spotifyFile('Streaming_History_Audio_2005.json', []),

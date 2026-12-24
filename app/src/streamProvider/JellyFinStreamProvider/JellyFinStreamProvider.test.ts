@@ -1,8 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { stagedRecords } from '../__tests__/stagedRecords'
+// @vitest-environment node
+import { describe, it, expect } from 'vitest'
+import { useStagingDB } from '../__tests__/stagingDB'
 import { JellyFinStreamProvider } from './JellyFinStreamProvider'
-import type { JellyFinRawRecord } from './types'
-import type { StreamRecord } from '../types'
 
 function mockFile(
     buffer: ArrayBuffer,
@@ -18,24 +17,6 @@ function mockFile(
 }
 
 const CSV_TYPE = 'text/csv'
-
-const RAW_AUDIO: JellyFinRawRecord = {
-    DateCreated: '2024-03-15 14:30:00',
-    UserId: 'user-abc-123',
-    ItemId: 'item-def-456',
-    ItemType: 'Audio',
-    ItemName: 'Never Gonna Give You Up',
-    PlaybackMethod: 'DirectPlay',
-    ClientName: 'Jellyfin Web',
-    DeviceName: 'Chrome',
-    PlayDuration: '213',
-}
-
-const RAW_MOVIE: JellyFinRawRecord = {
-    ...RAW_AUDIO,
-    ItemType: 'Movie',
-    ItemName: 'Some Movie',
-}
 
 describe('JellyFinStreamProvider', () => {
     const provider = new JellyFinStreamProvider()
@@ -70,174 +51,95 @@ describe('JellyFinStreamProvider', () => {
         )
     })
 
-    describe('transform', () => {
-        it('should map Audio record to StreamRecord', () => {
-            const result = provider.transform([RAW_AUDIO])
-            const expected: StreamRecord = {
-                track_uri: 'jellyfin:item-def-456',
-                track_name: 'Never Gonna Give You Up',
-                artist_name: '',
-                album_name: '',
-                ts: '2024-03-15T14:30:00Z',
-                ms_played: 213000,
-                platform: 'Jellyfin Web',
+    describe('staging', () => {
+        const { stage, columns } = useStagingDB()
+
+        const HEADER =
+            'DateCreated,UserId,ItemId,ItemType,ItemName,PlaybackMethod,ClientName,DeviceName,PlayDuration'
+        const AUDIO =
+            '2024-10-24 23:00:00,user,abc123,Audio,Never Gonna Give You Up,DirectPlay,Jellyfin Web,Firefox,213'
+
+        const csv = (...lines: string[]) =>
+            new File([lines.join('\n')], 'playback_report.csv')
+
+        it('maps an audio playback to a stream', async () => {
+            expect(await stage(provider, csv(HEADER, AUDIO))).toEqual([
+                {
+                    track_uri: 'jellyfin:abc123',
+                    track_name: 'Never Gonna Give You Up',
+                    artist_name: '',
+                    album_name: '',
+                    ts: '2024-10-24T23:00:00.000Z',
+                    ms_played: 213000,
+                    platform: 'Jellyfin Web',
+                },
+            ])
+        })
+
+        it.each([
+            ['movies', AUDIO.replace(',Audio,', ',Movie,')],
+            [
+                'playbacks shorter than 30 seconds',
+                AUDIO.replace(/,213$/, ',29'),
+            ],
+            [
+                'playbacks with a negative duration (Swiftfin bug)',
+                AUDIO.replace(/,213$/, ',-213'),
+            ],
+            ['playbacks with a zero duration', AUDIO.replace(/,213$/, ',0')],
+        ])('drops %s', async (_case, line) => {
+            expect(await stage(provider, csv(HEADER, line))).toEqual([])
+        })
+
+        it('keeps playbacks of exactly 30 seconds', async () => {
+            expect(
+                await stage(
+                    provider,
+                    csv(HEADER, AUDIO.replace(/,213$/, ',30'))
+                )
+            ).toHaveLength(1)
+        })
+
+        it.each([
+            ['a timestamp', '2024-10-24 23:00:00', '2024-10-24T23:00:00.000Z'],
+            ['text', '24/10/2024 23:00', '24/10/2024T23:00Z'],
+        ])(
+            'renders a DateCreated read as %s as JS did',
+            async (_case, value, ts) => {
+                const [row] = await stage(
+                    provider,
+                    csv(HEADER, AUDIO.replace('2024-10-24 23:00:00', value))
+                )
+                expect(row.ts).toBe(ts)
             }
-            expect(result).toHaveLength(1)
-            expect(result[0]).toEqual(expected)
-        })
+        )
 
-        it('should filter out non-Audio rows', () => {
-            const result = provider.transform([RAW_AUDIO, RAW_MOVIE])
-            expect(result).toHaveLength(1)
-            expect(result[0].track_name).toBe('Never Gonna Give You Up')
-        })
-
-        it('should convert DateCreated to ISO 8601', () => {
-            const result = provider.transform([RAW_AUDIO])
-            expect(result[0].ts).toBe('2024-03-15T14:30:00Z')
-        })
-
-        it('should multiply PlayDuration seconds by 1000', () => {
-            const result = provider.transform([RAW_AUDIO])
-            expect(result[0].ms_played).toBe(213000)
-        })
-
-        it('should handle PlayDuration as number from DuckDB', () => {
-            const raw = { ...RAW_AUDIO, PlayDuration: 180 }
-            const result = provider.transform([raw])
-            expect(result[0].ms_played).toBe(180000)
-        })
-
-        it('should set ms_played to 0 for negative PlayDuration (Swiftfin bug)', () => {
-            const raw = { ...RAW_AUDIO, PlayDuration: '-2147483648' }
-            const result = provider.transform([raw])
-            expect(result[0].ms_played).toBe(0)
-        })
-
-        it('should set ms_played to 0 for zero PlayDuration', () => {
-            const raw = { ...RAW_AUDIO, PlayDuration: '0' }
-            const result = provider.transform([raw])
-            expect(result[0].ms_played).toBe(0)
-        })
-
-        it('should set artist_name and album_name to empty strings', () => {
-            const result = provider.transform([RAW_AUDIO])
-            expect(result[0].artist_name).toBe('')
-            expect(result[0].album_name).toBe('')
-        })
-
-        it('should use ClientName as platform', () => {
-            const result = provider.transform([RAW_AUDIO])
-            expect(result[0].platform).toBe('Jellyfin Web')
-        })
-
-        it('should prefix ItemId with jellyfin: in track_uri', () => {
-            const result = provider.transform([RAW_AUDIO])
-            expect(result[0].track_uri).toBe('jellyfin:item-def-456')
-        })
-    })
-
-    describe('readFile', () => {
-        beforeEach(() => {
-            vi.restoreAllMocks()
-        })
-
-        it('should call getDB and query the CSV', async () => {
-            const mockConn = {
-                query: vi.fn().mockResolvedValue({
-                    toArray: () => [{ toJSON: () => RAW_AUDIO }],
-                }),
-            }
-            const mockDB = {
-                registerFileBuffer: vi.fn().mockResolvedValue(undefined),
-                dropFile: vi.fn().mockResolvedValue(undefined),
-            }
-
-            const getDBModule = await import('../../db/getDB')
-            vi.spyOn(getDBModule, 'getDB').mockResolvedValue({
-                db: mockDB as never,
-                conn: mockConn as never,
-            })
-
-            const file = mockFile(new ArrayBuffer(8), 'playback_report.csv', {
-                type: CSV_TYPE,
-            })
-            const result = await provider.readFile(file)
-
-            expect(mockDB.registerFileBuffer).toHaveBeenCalledWith(
-                '_jellyfin_tmp.csv',
-                expect.any(Uint8Array)
-            )
-            expect(mockConn.query).toHaveBeenCalledWith(
-                expect.stringContaining('_jellyfin_tmp.csv')
-            )
-            expect(mockDB.dropFile).toHaveBeenCalledWith('_jellyfin_tmp.csv')
-            expect(result).toEqual([RAW_AUDIO])
-        })
-
-        it('should drop the temp file even when query throws', async () => {
-            const mockConn = {
-                query: vi.fn().mockRejectedValue(new Error('CSV error')),
-            }
-            const mockDB = {
-                registerFileBuffer: vi.fn().mockResolvedValue(undefined),
-                dropFile: vi.fn().mockResolvedValue(undefined),
-            }
-
-            const getDBModule = await import('../../db/getDB')
-            vi.spyOn(getDBModule, 'getDB').mockResolvedValue({
-                db: mockDB as never,
-                conn: mockConn as never,
-            })
-
-            const file = mockFile(new ArrayBuffer(8), 'playback_report.csv', {
-                type: CSV_TYPE,
-            })
-            await expect(provider.readFile(file)).rejects.toThrow()
-            expect(mockDB.dropFile).toHaveBeenCalledWith('_jellyfin_tmp.csv')
-        })
-    })
-
-    describe('processFile integration', () => {
-        beforeEach(() => {
-            vi.restoreAllMocks()
-        })
-
-        it('should filter out records shorter than 30 seconds', async () => {
-            const shortRecord = { ...RAW_AUDIO, PlayDuration: '29' }
-            const longRecord = { ...RAW_AUDIO, PlayDuration: '180' }
-
-            const mockConn = {
-                insertArrowTable: vi.fn(),
-                query: vi.fn().mockResolvedValue({
-                    toArray: () =>
-                        [shortRecord, longRecord].map((r) => ({
-                            toJSON: () => r,
-                        })),
-                }),
-            }
-            const mockDB = {
-                registerFileBuffer: vi.fn().mockResolvedValue(undefined),
-                dropFile: vi.fn().mockResolvedValue(undefined),
-            }
-
-            const getDBModule = await import('../../db/getDB')
-            vi.spyOn(getDBModule, 'getDB').mockResolvedValue({
-                db: mockDB as never,
-                conn: mockConn as never,
-            })
-
-            const file = mockFile(new ArrayBuffer(8), 'playback_report.csv', {
-                type: CSV_TYPE,
-            })
-            const result = await stagedRecords(
+        it('leaves out platform when the report has no ClientName', async () => {
+            const rows = await stage(
                 provider,
-                file,
-                mockConn.insertArrowTable
+                csv(
+                    'DateCreated,ItemId,ItemType,ItemName,PlayDuration',
+                    '2024-10-24 23:00:00,abc123,Audio,Song,213'
+                )
             )
 
-            expect(result).toHaveLength(1)
-            expect(result[0].ms_played).toBe(180000)
+            expect(rows).toHaveLength(1)
+            expect((await columns()).map((c) => c.column_name)).not.toContain(
+                'platform'
+            )
+        })
+
+        it('renders a missing ItemId or DateCreated column as null (accepted gap)', async () => {
+            // The legacy JS transform rendered them as undefined.
+            const [row] = await stage(
+                provider,
+                csv('ItemType,ItemName,PlayDuration', 'Audio,Song,213')
+            )
+
+            expect(row).toMatchObject({
+                track_uri: 'jellyfin:null',
+                ts: 'nullZ',
+            })
         })
     })
 })

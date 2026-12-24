@@ -118,9 +118,12 @@ function compare(a: number[], b: number[]): number {
  *   element or kept the key's last value.
  * - Deezer: a dropped row (shorter than 30 s, or without text track columns)
  *   without a text Date may no longer fail the import.
+ * - JellyFin: without an ItemId or DateCreated column, track_uri is
+ *   'jellyfin:null' and ts 'nullZ', where the legacy transform wrote
+ *   'jellyfin:undefined' and 'undefinedZ'.
  * - Text durations are parsed as DuckDB doubles rather than with JS Number()
- *   (Deezer, Apple Music): 'inf' and '1_000' now parse, hexadecimal ('0x10'),
- *   binary and octal numbers no longer do.
+ *   (Deezer, Apple Music, JellyFin): 'inf' and '1_000' now parse,
+ *   hexadecimal ('0x10'), binary and octal numbers no longer do.
  *
  * @returns the number of streams loaded into music_streams_raw
  */
