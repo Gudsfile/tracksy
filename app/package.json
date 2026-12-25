@@ -36,7 +36,7 @@
         "prettier-plugin-astro": "^1.1.2",
         "vite-plugin-static-copy": "^4.1.1",
         "vitest": "^5.1.2",
-        "vitest-leak-detector": "^1.1.1"
+        "vitest-leak-detector": "^2.0.0"
     },
     "engines": {
         "node": ">=24 <25"
