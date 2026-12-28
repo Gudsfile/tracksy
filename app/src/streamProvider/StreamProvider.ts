@@ -1,3 +1,4 @@
+import { InvalidExportError } from './InvalidExportError'
 import type { StreamRecord } from './types'
 import { isValidStreamRecord, isLongEnoughStream } from './validation'
 import { devBus } from '../devToolbar/devBus'
@@ -23,6 +24,30 @@ export abstract class StreamProvider<TRawData = unknown> {
     abstract readonly fileContentType: string
 
     readonly experimental: boolean = false
+
+    protected readonly requiredFields: readonly string[] = []
+
+    private validateExportShape(rawData: TRawData[], fileName: string): void {
+        // A genuinely empty export has no row keys to inspect.
+        if (rawData.length === 0 || this.requiredFields.length === 0) return
+
+        // Check columns across the file; per-row values are validated later.
+        const missing = new Set(this.requiredFields)
+        for (const row of rawData) {
+            if (typeof row !== 'object' || row === null || Array.isArray(row)) {
+                throw new InvalidExportError(this.displayName, fileName)
+            }
+            for (const field of missing) {
+                if (Object.hasOwn(row, field)) missing.delete(field)
+            }
+        }
+
+        if (missing.size > 0) {
+            throw new InvalidExportError(this.displayName, fileName, [
+                ...missing,
+            ])
+        }
+    }
 
     /**
      * Validate if a file belongs to this provider
@@ -80,6 +105,7 @@ export abstract class StreamProvider<TRawData = unknown> {
     async processFile(file: File): Promise<StreamRecord[]> {
         const start = performance.now()
         const rawData = await this.readFile(file)
+        this.validateExportShape(rawData, file.name)
         const transformedData = this.transform(rawData)
         const validatedData = this.validate(transformedData)
         const filteredData = this.filter(validatedData)

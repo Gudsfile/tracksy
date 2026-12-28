@@ -7,6 +7,17 @@ const SHEET_NAME = '10_listeningHistory'
 const TMP_FILE_NAME = '_deezer_tmp.xlsx'
 
 export class DeezerStreamProvider extends StreamProvider<DeezerRawStreamRecord> {
+    protected override readonly requiredFields = [
+        'Date',
+        'ISRC',
+        'Song Title',
+        'Artist',
+        'Album Title',
+        'Listening Time',
+        'IP Address',
+        'Platform Name',
+    ]
+
     name = 'deezer'
     displayName = 'Deezer'
     acceptedFormats = 'XLSX'

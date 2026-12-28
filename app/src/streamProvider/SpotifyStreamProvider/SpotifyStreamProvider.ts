@@ -6,6 +6,15 @@ import type { SpotifyRawStreamRecord } from './types'
  * Spotify streaming history adapter.
  */
 export class SpotifyStreamProvider extends StreamProvider<SpotifyRawStreamRecord> {
+    protected override readonly requiredFields = [
+        'spotify_track_uri',
+        'master_metadata_track_name',
+        'master_metadata_album_artist_name',
+        'master_metadata_album_album_name',
+        'ts',
+        'ms_played',
+    ]
+
     name = 'spotify'
     displayName = 'Spotify'
     acceptedFormats = 'ZIP/JSON'

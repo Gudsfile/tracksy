@@ -220,6 +220,7 @@ describe('SpotifyStreamProvider', () => {
                 {
                     spotify_track_uri: null, // Invalid - podcast
                     master_metadata_track_name: 'Podcast Episode',
+                    master_metadata_album_album_name: null,
                     ts: '2024-01-01T13:00:00Z',
                     ms_played: 3600000,
                     platform: 'Platform',
