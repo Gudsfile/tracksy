@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+// @vitest-environment node
+import { describe, it, expect } from 'vitest'
+import { useStagingDB } from '../__tests__/stagingDB'
 import { DeezerStreamProvider } from './DeezerStreamProvider'
-import type { DeezerRawStreamRecord } from './types'
-import type { StreamRecord } from '../types'
 
 /**
  * Mock file with arrayBuffer support (JSDOM does not implement File.arrayBuffer fully)
@@ -21,18 +21,6 @@ function mockFile(
 
 const XLSX_TYPE =
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-
-const RAW_RECORD: DeezerRawStreamRecord = {
-    'Song Title': 'Never Gonna Give You Up',
-    Artist: 'Rick Astley',
-    ISRC: 'GBAYE8800243',
-    'Album Title': 'Whenever You Need Somebody',
-    'IP Address': '192.168.0.1',
-    'Listening Time': '213',
-    'Platform Name': 'web',
-    'Platform Model': '',
-    Date: '2024-10-24 23:00:00',
-}
 
 describe('DeezerStreamProvider', () => {
     const provider = new DeezerStreamProvider()
@@ -78,191 +66,130 @@ describe('DeezerStreamProvider', () => {
         )
     })
 
-    describe('transform', () => {
-        it('should map DeezerRawStreamRecord to StreamRecord', () => {
-            const result = provider.transform([RAW_RECORD])
+    describe('staging', () => {
+        const { stage, file, columns } = useStagingDB({ excel: true })
 
-            const expected: StreamRecord = {
-                track_uri: 'GBAYE8800243',
-                track_name: 'Never Gonna Give You Up',
-                artist_name: 'Rick Astley',
-                album_name: 'Whenever You Need Somebody',
-                ts: '2024-10-24T23:00:00Z',
-                ms_played: 213000,
-                ip_addr: '192.168.0.1',
-                platform: 'web',
-            }
+        const ROW = {
+            'Song Title': `'Never Gonna Give You Up'`,
+            Artist: `'Rick Astley'`,
+            ISRC: `'GBAYE8800243'`,
+            'Album Title': `'Whenever You Need Somebody'`,
+            'IP Address': `'192.168.0.1'`,
+            'Listening Time': `'213'`,
+            'Platform Name': `'web'`,
+            'Platform Model': `''`,
+            Date: `'2024-10-24 23:00:00'`,
+        }
 
-            expect(result).toHaveLength(1)
-            expect(result[0]).toEqual(expected)
-        })
-
-        it('should handle numeric Listening Time from DuckDB', () => {
-            const raw = { ...RAW_RECORD, 'Listening Time': 173 }
-            const result = provider.transform([raw])
-            expect(result[0].ms_played).toBe(173000)
-        })
-
-        it('should produce 0 ms_played for non-numeric Listening Time', () => {
-            const raw = { ...RAW_RECORD, 'Listening Time': '' }
-            const result = provider.transform([raw])
-            expect(result[0].ms_played).toBe(0)
-        })
-
-        it('should produce 0 ms_played for negative Listening Time', () => {
-            const raw = { ...RAW_RECORD, 'Listening Time': '-1' }
-            const result = provider.transform([raw])
-            expect(result[0].ms_played).toBe(0)
-        })
-
-        it('should convert Date to ISO 8601', () => {
-            const result = provider.transform([RAW_RECORD])
-            expect(result[0].ts).toBe('2024-10-24T23:00:00Z')
-        })
-
-        it('should keep ISRC as-is', () => {
-            const result = provider.transform([RAW_RECORD])
-            expect(result[0].track_uri).toBe('GBAYE8800243')
-        })
-    })
-
-    describe('readFile', () => {
-        beforeEach(() => {
-            vi.restoreAllMocks()
-        })
-
-        it('should call getDB and query the listening history sheet', async () => {
-            const mockConn = {
-                query: vi.fn().mockResolvedValue({
-                    toArray: () => [{ toJSON: () => RAW_RECORD }],
-                }),
-            }
-            const mockDB = {
-                registerFileBuffer: vi.fn().mockResolvedValue(undefined),
-                dropFile: vi.fn().mockResolvedValue(undefined),
-            }
-
-            const getDB = await import('../../db/getDB')
-            vi.spyOn(getDB, 'getDB').mockResolvedValue({
-                db: mockDB as never,
-                conn: mockConn as never,
-            })
-
-            const file = mockFile(
-                new ArrayBuffer(8),
+        /** An export whose listening history holds one row per override. */
+        const xlsx = (...overrides: Record<string, string | undefined>[]) => {
+            const rows = overrides.map((override) =>
+                Object.entries({ ...ROW, ...override })
+                    .filter(([, value]) => value !== undefined)
+                    .map(([column, value]) => `${value} AS "${column}"`)
+                    .join(', ')
+            )
+            return file(
+                rows.map((row) => `SELECT ${row}`).join(' UNION ALL '),
                 'deezer-data_1234567890.xlsx',
+                "FORMAT xlsx, SHEET '10_listeningHistory', HEADER true"
+            )
+        }
+
+        it('maps a listening history row to a stream', async () => {
+            expect(await stage(provider, xlsx({}))).toEqual([
                 {
-                    type: XLSX_TYPE,
-                }
-            )
-
-            const result = await provider.readFile(file)
-
-            expect(mockDB.registerFileBuffer).toHaveBeenCalledWith(
-                '_deezer_tmp.xlsx',
-                expect.any(Uint8Array)
-            )
-            expect(mockConn.query).toHaveBeenCalledWith(
-                expect.stringContaining('10_listeningHistory')
-            )
-            expect(mockDB.dropFile).toHaveBeenCalledWith('_deezer_tmp.xlsx')
-            expect(result).toEqual([RAW_RECORD])
+                    track_uri: 'GBAYE8800243',
+                    track_name: 'Never Gonna Give You Up',
+                    artist_name: 'Rick Astley',
+                    album_name: 'Whenever You Need Somebody',
+                    ts: '2024-10-24T23:00:00Z',
+                    ms_played: 213000,
+                    ip_addr: '192.168.0.1',
+                    platform: 'web',
+                },
+            ])
         })
 
-        it('should drop the temp file even when query throws', async () => {
-            const mockConn = {
-                query: vi.fn().mockRejectedValue(new Error('sheet not found')),
-            }
-            const mockDB = {
-                registerFileBuffer: vi.fn().mockResolvedValue(undefined),
-                dropFile: vi.fn().mockResolvedValue(undefined),
-            }
+        it('reads a numeric Listening Time cell', async () => {
+            const [row] = await stage(
+                provider,
+                xlsx({ 'Listening Time': '173::DOUBLE' })
+            )
+            expect(row.ms_played).toBe(173000)
+        })
 
-            const getDB = await import('../../db/getDB')
-            vi.spyOn(getDB, 'getDB').mockResolvedValue({
-                db: mockDB as never,
-                conn: mockConn as never,
-            })
+        it.each([
+            ['shorter than 30 seconds', { 'Listening Time': `'29'` }],
+            ['with an empty Listening Time', { 'Listening Time': `''` }],
+            ['with a negative Listening Time', { 'Listening Time': `'-60'` }],
+            ['with a non-numeric Listening Time', { 'Listening Time': `'x'` }],
+            ['without an ISRC', { ISRC: 'NULL::VARCHAR' }],
+            ['without a title', { 'Song Title': 'NULL::VARCHAR' }],
+        ])('drops streams %s', async (_case, override) => {
+            expect(await stage(provider, xlsx(override))).toEqual([])
+        })
 
-            const file = mockFile(
-                new ArrayBuffer(8),
+        it('keeps streams of exactly 30 seconds', async () => {
+            expect(
+                await stage(provider, xlsx({ 'Listening Time': `'30'` }))
+            ).toHaveLength(1)
+        })
+
+        it('leaves out ip_addr and platform when the sheet lacks them', async () => {
+            await stage(
+                provider,
+                xlsx({ 'IP Address': undefined, 'Platform Name': undefined })
+            )
+
+            expect((await columns()).map((c) => c.column_name)).toEqual([
+                'track_uri',
+                'track_name',
+                'artist_name',
+                'album_name',
+                'ts',
+                'ms_played',
+            ])
+        })
+
+        it.each([
+            ['without a Date', [{}, { Date: 'NULL::VARCHAR' }]],
+            ['with a numeric Date', [{ Date: '45589::DOUBLE' }]],
+        ])(
+            'fails the import on a kept row %s, as before',
+            async (_case, rows) => {
+                await expect(stage(provider, xlsx(...rows))).rejects.toThrow(
+                    'Failed to read Deezer export'
+                )
+            }
+        )
+
+        it.each([
+            ['inf', 1],
+            ['1_000', 1],
+            ['0x100', 0],
+        ])(
+            'parses a Listening Time of %s as a DuckDB double (accepted gap)',
+            async (listeningTime, streams) => {
+                // JS Number() read 'inf' and '1_000' as NaN, '0x100' as 256.
+                expect(
+                    await stage(
+                        provider,
+                        xlsx({ 'Listening Time': `'${listeningTime}'` })
+                    )
+                ).toHaveLength(streams)
+            }
+        )
+
+        it('explains a file without the listening history sheet', async () => {
+            const other = file(
+                `SELECT 'x' AS a`,
                 'deezer-data_1234567890.xlsx',
-                {
-                    type: XLSX_TYPE,
-                }
+                "FORMAT xlsx, SHEET 'other'"
             )
-
-            await expect(provider.readFile(file)).rejects.toThrow(
-                '10_listeningHistory'
+            await expect(stage(provider, other)).rejects.toThrow(
+                'Failed to read Deezer export: sheet "10_listeningHistory" not found.'
             )
-            expect(mockDB.dropFile).toHaveBeenCalledWith('_deezer_tmp.xlsx')
-        })
-
-        it('should throw a descriptive error when the DuckDB query fails', async () => {
-            const mockConn = {
-                query: vi.fn().mockRejectedValue(new Error('unknown sheet')),
-            }
-            const mockDB = {
-                registerFileBuffer: vi.fn().mockResolvedValue(undefined),
-                dropFile: vi.fn().mockResolvedValue(undefined),
-            }
-
-            const getDB = await import('../../db/getDB')
-            vi.spyOn(getDB, 'getDB').mockResolvedValue({
-                db: mockDB as never,
-                conn: mockConn as never,
-            })
-
-            const file = mockFile(
-                new ArrayBuffer(8),
-                'deezer-data_1234567890.xlsx',
-                { type: XLSX_TYPE }
-            )
-
-            await expect(provider.readFile(file)).rejects.toThrow(
-                'Failed to read Deezer export'
-            )
-        })
-    })
-
-    describe('processFile integration', () => {
-        beforeEach(() => {
-            vi.restoreAllMocks()
-        })
-
-        it('should filter out records shorter than 30 seconds', async () => {
-            const shortRecord = { ...RAW_RECORD, 'Listening Time': '29' }
-            const longRecord = { ...RAW_RECORD, 'Listening Time': '180' }
-
-            const mockConn = {
-                query: vi.fn().mockResolvedValue({
-                    toArray: () =>
-                        [shortRecord, longRecord].map((r) => ({
-                            toJSON: () => r,
-                        })),
-                }),
-            }
-            const mockDB = {
-                registerFileBuffer: vi.fn().mockResolvedValue(undefined),
-                dropFile: vi.fn().mockResolvedValue(undefined),
-            }
-
-            const getDB = await import('../../db/getDB')
-            vi.spyOn(getDB, 'getDB').mockResolvedValue({
-                db: mockDB as never,
-                conn: mockConn as never,
-            })
-
-            const file = mockFile(
-                new ArrayBuffer(8),
-                'deezer-data_1234567890.xlsx',
-                { type: XLSX_TYPE }
-            )
-
-            const result = await provider.processFile(file)
-
-            expect(result).toHaveLength(1)
-            expect(result[0].ms_played).toBe(180000)
         })
     })
 })

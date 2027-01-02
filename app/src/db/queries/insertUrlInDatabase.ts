@@ -1,10 +1,9 @@
 import { getDB } from '../getDB'
-import { RAW_TABLE } from './constants'
-import { tableFromJSON } from 'apache-arrow'
 import { detectProvider } from '../../streamProvider'
 import { precomputeDerivedTables } from '../precompute'
 import { dispatchDataLoaded } from '../dataSignal'
 import { devBus } from '../../devToolbar/devBus'
+import { loadRawTable } from './loadRawTable'
 
 type OnProgress = (stage: string, percent: number) => void
 
@@ -30,22 +29,14 @@ export async function insertUrlInDatabase(
 
     onProgress?.('Parsing records…', 25)
     devBus.emit('stream:import-started', { fileCount: 1 })
-    const records = await provider.processFile(file)
+    const { conn } = await getDB()
+    const recordCount = await loadRawTable(conn, [{ file, provider }])
 
-    if (records.length === 0) {
+    if (recordCount === 0) {
         throw new Error('No valid stream records found in demo data')
     }
     onProgress?.('Parsing records…', 50)
-
-    const arrowTableContent = tableFromJSON(records)
-
-    const { conn } = await getDB()
     onProgress?.('Loading into database…', 50)
-    await conn.query(`DROP TABLE IF EXISTS ${RAW_TABLE}`)
-    await conn.insertArrowTable(arrowTableContent, {
-        name: RAW_TABLE,
-        create: true,
-    })
     onProgress?.('Loading into database…', 70)
 
     await precomputeDerivedTables(conn, undefined, (_stage, pct) =>

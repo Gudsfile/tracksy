@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+// @vitest-environment node
+import { describe, it, expect } from 'vitest'
+import { useStagingDB } from '../__tests__/stagingDB'
 import { AppleMusicStreamProvider } from './AppleMusicStreamProvider'
-import type { AppleMusicRawRecord } from './types'
-import type { StreamRecord } from '../types'
 
 function mockFile(
     buffer: ArrayBuffer,
@@ -17,28 +17,6 @@ function mockFile(
 }
 
 const CSV_TYPE = 'text/csv'
-
-const RAW_AUDIO: AppleMusicRawRecord = {
-    'Song Name': 'Never Gonna Give You Up',
-    'Album Name': null,
-    'Container Artist Name': null,
-    'Media Type': 'AUDIO',
-    'Event Start Timestamp': new Date('2024-03-15T14:30:00.000Z'),
-    'Play Duration Milliseconds': 213000,
-    'Device Type': 'IPHONE',
-    'Container Origin Type': null,
-}
-
-const RAW_VIDEO: AppleMusicRawRecord = {
-    'Song Name': 'Some Video',
-    'Album Name': null,
-    'Container Artist Name': null,
-    'Media Type': 'VIDEO',
-    'Event Start Timestamp': new Date('2024-03-15T15:00:00.000Z'),
-    'Play Duration Milliseconds': 120000,
-    'Device Type': 'IPHONE',
-    'Container Origin Type': null,
-}
 
 describe('AppleMusicStreamProvider', () => {
     const provider = new AppleMusicStreamProvider()
@@ -76,180 +54,107 @@ describe('AppleMusicStreamProvider', () => {
         })
     })
 
-    describe('transform', () => {
-        it('should map AUDIO record to StreamRecord', () => {
-            const result = provider.transform([RAW_AUDIO])
-            const expected: StreamRecord = {
-                track_uri: 'apple-music:Never Gonna Give You Up',
-                track_name: 'Never Gonna Give You Up',
-                artist_name: 'Unknown Artist',
-                album_name: 'Unknown Album',
-                ts: '2024-03-15T14:30:00.000Z',
-                ms_played: 213000,
-                platform: 'IPHONE',
-            }
-            expect(result).toHaveLength(1)
-            expect(result[0]).toEqual(expected)
-        })
+    describe('staging', () => {
+        const { stage } = useStagingDB()
 
-        it('should filter out non-AUDIO records', () => {
-            const result = provider.transform([RAW_AUDIO, RAW_VIDEO])
-            expect(result).toHaveLength(1)
-            expect(result[0].track_name).toBe('Never Gonna Give You Up')
-        })
+        const HEADER =
+            'Event Start Timestamp,Song Name,Album Name,Container Artist Name,Media Type,Play Duration Milliseconds,Device Type,Container Origin Type'
+        const AUDIO =
+            '2024-03-15T14:30:00.000Z,Never Gonna Give You Up,,,AUDIO,213000,IPHONE,'
 
-        it('should set artist_name to Unknown Artist', () => {
-            const result = provider.transform([RAW_AUDIO])
-            expect(result[0].artist_name).toBe('Unknown Artist')
-        })
+        const csv = (...lines: string[]) =>
+            new File([lines.join('\n')], 'Apple Music Play Activity.csv')
 
-        it('should set album_name to Unknown Album when Album Name is null', () => {
-            const result = provider.transform([RAW_AUDIO])
-            expect(result[0].album_name).toBe('Unknown Album')
-        })
-
-        it('should set album_name when Album Name is present', () => {
-            const record: AppleMusicRawRecord = {
-                ...RAW_AUDIO,
-                'Album Name': 'Whenever You Need Somebody',
-            }
-            const result = provider.transform([record])
-            expect(result[0].album_name).toBe('Whenever You Need Somebody')
-        })
-
-        it('should guard against negative Play Duration Milliseconds', () => {
-            const record: AppleMusicRawRecord = {
-                ...RAW_AUDIO,
-                'Play Duration Milliseconds': -140027,
-            }
-            const result = provider.transform([record])
-            expect(result[0].ms_played).toBe(0)
-        })
-
-        it('should guard against null Play Duration Milliseconds', () => {
-            const record: AppleMusicRawRecord = {
-                ...RAW_AUDIO,
-                'Play Duration Milliseconds': null,
-            }
-            const result = provider.transform([record])
-            expect(result[0].ms_played).toBe(0)
-        })
-
-        it('should handle string-typed Event Start Timestamp', () => {
-            const record: AppleMusicRawRecord = {
-                ...RAW_AUDIO,
-                'Event Start Timestamp': '2024-03-15T14:30:00.000Z',
-            }
-            const result = provider.transform([record])
-            expect(result[0].ts).toBe('2024-03-15T14:30:00.000Z')
-        })
-
-        it('should handle null Event Start Timestamp gracefully', () => {
-            const record: AppleMusicRawRecord = {
-                ...RAW_AUDIO,
-                'Event Start Timestamp': null,
-            }
-            const result = provider.transform([record])
-            expect(result[0].ts).toBe('')
-        })
-
-        it('should build track_uri with apple-music prefix', () => {
-            const result = provider.transform([RAW_AUDIO])
-            expect(result[0].track_uri).toBe(
-                'apple-music:Never Gonna Give You Up'
-            )
-        })
-
-        it('should filter out STREAM_RADIO_STATION records', () => {
-            const radioRecord: AppleMusicRawRecord = {
-                ...RAW_AUDIO,
-                'Container Origin Type': 'STREAM_RADIO_STATION',
-            }
-            const result = provider.transform([RAW_AUDIO, radioRecord])
-            expect(result).toHaveLength(1)
-            expect(result[0].track_name).toBe('Never Gonna Give You Up')
-        })
-
-        it('should handle empty input array', () => {
-            expect(provider.transform([])).toEqual([])
-        })
-    })
-
-    describe('readFile', () => {
-        let mockConn: {
-            query: ReturnType<typeof vi.fn>
-        }
-        let mockDb: {
-            registerFileBuffer: ReturnType<typeof vi.fn>
-            dropFile: ReturnType<typeof vi.fn>
-        }
-
-        beforeEach(() => {
-            mockConn = {
-                query: vi.fn(),
-            }
-            mockDb = {
-                registerFileBuffer: vi.fn(),
-                dropFile: vi.fn(),
-            }
-        })
-
-        it('should register, query, and drop the temp file', async () => {
-            const mockRow = {
-                toJSON: () => ({ ...RAW_AUDIO }),
-            }
-            mockConn.query.mockResolvedValue({
-                toArray: () => [mockRow],
-            })
-
-            const getDB = await import('../../db/getDB')
-            vi.spyOn(getDB, 'getDB').mockResolvedValue({
-                db: mockDb as never,
-                conn: mockConn as never,
-            })
-
-            const file = mockFile(
-                new ArrayBuffer(8),
-                'Apple Music Play Activity.csv',
+        it('maps an audio play to a stream', async () => {
+            expect(await stage(provider, csv(HEADER, AUDIO))).toEqual([
                 {
-                    type: CSV_TYPE,
-                }
-            )
-
-            const result = await provider.readFile(file)
-
-            expect(mockDb.registerFileBuffer).toHaveBeenCalledWith(
-                '_apple_music_tmp.csv',
-                expect.any(Uint8Array)
-            )
-            expect(mockConn.query).toHaveBeenCalledWith(
-                expect.stringContaining('read_csv')
-            )
-            expect(mockDb.dropFile).toHaveBeenCalledWith('_apple_music_tmp.csv')
-            expect(result).toHaveLength(1)
+                    track_uri: 'apple-music:Never Gonna Give You Up',
+                    track_name: 'Never Gonna Give You Up',
+                    artist_name: 'Unknown Artist',
+                    album_name: 'Unknown Album',
+                    ts: '2024-03-15T14:30:00.000Z',
+                    ms_played: 213000,
+                    platform: 'IPHONE',
+                },
+            ])
         })
 
-        it('should drop temp file even if query fails', async () => {
-            mockConn.query.mockRejectedValue(new Error('query failed'))
-
-            const getDB = await import('../../db/getDB')
-            vi.spyOn(getDB, 'getDB').mockResolvedValue({
-                db: mockDb as never,
-                conn: mockConn as never,
-            })
-
-            const file = mockFile(
-                new ArrayBuffer(8),
-                'Apple Music Play Activity.csv',
-                {
-                    type: CSV_TYPE,
-                }
+        it('keeps the album name when present', async () => {
+            const [row] = await stage(
+                provider,
+                csv(HEADER, AUDIO.replace(',,,AUDIO', ',Album,,AUDIO'))
             )
+            expect(row.album_name).toBe('Album')
+        })
 
-            await expect(provider.readFile(file)).rejects.toThrow(
-                'query failed'
+        it.each([
+            ['videos', AUDIO.replace('AUDIO', 'VIDEO')],
+            ['radio station plays', `${AUDIO}STREAM_RADIO_STATION`],
+            ['plays shorter than 30 seconds', AUDIO.replace('213000', '29999')],
+            ['plays with a negative duration', AUDIO.replace('213000', '-1')],
+            ['plays without a duration', AUDIO.replace('213000', '')],
+        ])('drops %s', async (_case, line) => {
+            expect(await stage(provider, csv(HEADER, line))).toEqual([])
+        })
+
+        it('keeps plays of exactly 30 seconds', async () => {
+            expect(
+                await stage(
+                    provider,
+                    csv(HEADER, AUDIO.replace('213000', '30000'))
+                )
+            ).toHaveLength(1)
+        })
+
+        it.each([
+            [
+                'a naive timestamp',
+                '2024-03-15 14:30:00',
+                '2024-03-15T14:30:00.000Z',
+            ],
+            [
+                'an offset timestamp',
+                '2024-03-15T16:30:00.123+02:00',
+                '2024-03-15T14:30:00.123Z',
+            ],
+            ['epoch milliseconds', '1710513000000', '2024-03-15T14:30:00.000Z'],
+            ['text', 'yesterday', 'yesterday'],
+        ])('renders %s as JS did', async (_case, value, ts) => {
+            const [row] = await stage(
+                provider,
+                csv(HEADER, AUDIO.replace('2024-03-15T14:30:00.000Z', value))
             )
-            expect(mockDb.dropFile).toHaveBeenCalledWith('_apple_music_tmp.csv')
+            expect(row.ts).toBe(ts)
+        })
+
+        it('renders a numeric Song Name as a DuckDB double (accepted gap)', async () => {
+            // 2.5 makes read_csv type the column DOUBLE; the legacy
+            // pipeline wrote String(1): '1'.
+            const [row] = await stage(
+                provider,
+                csv(
+                    HEADER,
+                    AUDIO.replace('Never Gonna Give You Up', '1'),
+                    AUDIO.replace('Never Gonna Give You Up', '2.5')
+                )
+            )
+            expect(row.track_name).toBe('1.0')
+        })
+
+        it('tolerates a CSV without the optional columns', async () => {
+            const rows = await stage(
+                provider,
+                csv(
+                    'Event Start Timestamp,Song Name,Media Type,Play Duration Milliseconds',
+                    '2024-03-15T14:30:00.000Z,Song,AUDIO,213000'
+                )
+            )
+            expect(rows).toEqual([
+                expect.objectContaining({
+                    album_name: 'Unknown Album',
+                    platform: 'Unknown Device',
+                }),
+            ])
         })
     })
 })

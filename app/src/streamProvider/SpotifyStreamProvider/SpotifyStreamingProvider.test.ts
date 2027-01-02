@@ -1,7 +1,7 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest'
+import { useStagingDB } from '../__tests__/stagingDB'
 import { SpotifyStreamProvider } from './SpotifyStreamProvider'
-import type { SpotifyRawStreamRecord } from './types'
-import { type StreamRecord } from '../types'
 
 /**
  * We use this mock function due to JSDOM not supporting full File API : https://developer.mozilla.org/en-US/docs/Web/API/Blob/text
@@ -60,217 +60,280 @@ describe('SpotifyStreamProvider', () => {
         )
     })
 
-    describe('readFile', () => {
-        it('should parse valid JSON file', async () => {
-            const jsonData = [
-                {
-                    spotify_track_uri: 'spotify:track:123',
-                    master_metadata_track_name: 'Song',
-                    master_metadata_album_artist_name: 'Artist',
-                    master_metadata_album_album_name: 'Album',
-                    ts: '2024-01-01T12:00:00Z',
-                    ms_played: 180000,
-                    platform: 'Platform',
-                },
-            ]
-            const file = mockFile(JSON.stringify(jsonData), 'test.json', {
-                type: 'application/json',
-            })
+    describe('staging', () => {
+        const { stage, columns } = useStagingDB()
 
-            const result = await provider.readFile(file)
-            expect(result).toEqual(jsonData)
-        })
+        const STREAM = {
+            ts: '2024-01-01T12:00:00Z',
+            platform: 'android',
+            ms_played: 180000,
+            conn_country: 'FR',
+            ip_addr: '192.0.2.1',
+            master_metadata_track_name: 'Song',
+            master_metadata_album_artist_name: 'Artist',
+            master_metadata_album_album_name: 'Album',
+            spotify_track_uri: 'spotify:track:123',
+            episode_name: null,
+            episode_show_name: null,
+            spotify_episode_uri: null,
+            audiobook_title: null,
+            audiobook_uri: null,
+            audiobook_chapter_uri: null,
+            audiobook_chapter_title: null,
+            reason_start: 'clickrow',
+            reason_end: 'trackdone',
+            shuffle: true,
+            skipped: false,
+            offline: false,
+            offline_timestamp: 1704110400,
+            incognito_mode: false,
+        }
 
-        it('should throw error for invalid JSON', async () => {
-            const file = mockFile('invalid json', 'test.json', {
-                type: 'application/json',
-            })
-
-            await expect(provider.readFile(file)).rejects.toThrow()
-        })
-
-        it('should throw error for non-array JSON', async () => {
-            const file = mockFile('{"not": "an array"}', 'test.json', {
-                type: 'application/json',
-            })
-
-            await expect(provider.readFile(file)).rejects.toThrow(
-                'Expected JSON array of streaming records'
+        const history = (records: unknown) =>
+            new File(
+                [JSON.stringify(records)],
+                'Streaming_History_Audio_2024.json'
             )
-        })
-    })
 
-    describe('transform', () => {
-        it('should map SpotifyRawStreamRecord to StreamRecord', () => {
-            const rawData: SpotifyRawStreamRecord[] = [
-                {
-                    spotify_track_uri: 'spotify:track:123',
-                    master_metadata_track_name: 'Song 1',
-                    master_metadata_album_artist_name: 'Artist 1',
-                    master_metadata_album_album_name: 'Album 1',
-                    ts: '2024-01-01T12:00:00Z',
-                    ms_played: 180000,
-                    platform: 'Platform 1',
-                },
-                {
-                    spotify_track_uri: 'spotify:track:456',
-                    master_metadata_track_name: 'Song 2',
-                    master_metadata_album_artist_name: 'Artist 2',
-                    master_metadata_album_album_name: 'Album 2',
-                    ts: '2024-01-01T12:30:00Z',
-                    ms_played: 240000,
-                    platform: 'Platform 2',
-                },
-            ]
+        it('renames the track columns and keeps the Spotify ones', async () => {
+            const [row] = await stage(provider, history([STREAM]))
 
-            const result = provider.transform(rawData)
-
-            const expected: StreamRecord[] = [
-                {
-                    track_uri: 'spotify:track:123',
-                    track_name: 'Song 1',
-                    artist_name: 'Artist 1',
-                    album_name: 'Album 1',
-                    ts: '2024-01-01T12:00:00Z',
-                    ms_played: 180000,
-                    platform: 'Platform 1',
-                },
-                {
-                    track_uri: 'spotify:track:456',
-                    track_name: 'Song 2',
-                    artist_name: 'Artist 2',
-                    album_name: 'Album 2',
-                    ts: '2024-01-01T12:30:00Z',
-                    ms_played: 240000,
-                    platform: 'Platform 2',
-                },
-            ]
-
-            expect(result[0].track_uri).toBeDefined()
-            expect(result).toEqual(expected)
-        })
-    })
-
-    describe('processFile integration', () => {
-        it('should process complete pipeline correctly', async () => {
-            const validRecord = {
-                spotify_track_uri: 'spotify:track:123',
-                master_metadata_track_name: 'Song',
-                master_metadata_album_artist_name: 'Artist',
-                master_metadata_album_album_name: 'Album',
+            expect(row).toEqual({
                 ts: '2024-01-01T12:00:00Z',
+                platform: 'android',
                 ms_played: 180000,
-                platform: 'Platform',
-            }
-
-            const invalidRecords = [
-                {
-                    spotify_track_uri: null, // Invalid - podcast
-                    master_metadata_track_name: 'Podcast Episode',
-                    master_metadata_album_album_name: 'dummy',
-                    ts: '2024-01-01T13:00:00Z',
-                    ms_played: 3600000,
-                    platform: 'Platform',
-                },
-                {
-                    spotify_track_uri: 'spotify:track:456',
-                    master_metadata_track_name: 'Short Song',
-                    master_metadata_album_artist_name: 'Artist',
-                    master_metadata_album_album_name: 'dummy',
-                    ts: '2024-01-01T14:00:00Z',
-                    ms_played: 29000, // Too short (< 30s)
-                    platform: 'Platform',
-                },
-                {
-                    spotify_track_uri: 'spotify:track:789',
-                    master_metadata_track_name: 'No Artist',
-                    // Missing master_metadata_album_artist_name
-                    master_metadata_album_album_name: 'dummy',
-                    ts: '2024-01-01T15:00:00Z',
-                    ms_played: 180000,
-                    platform: 'Platform',
-                },
-            ]
-
-            const jsonData = [validRecord, ...invalidRecords]
-            const file = mockFile(
-                JSON.stringify(jsonData),
-                'Streaming_History_Audio_2024.json',
-                { type: 'application/json' }
-            )
-
-            const result = await provider.processFile(file)
-
-            const expected: StreamRecord = {
+                conn_country: 'FR',
+                ip_addr: '192.0.2.1',
+                episode_name: null,
+                episode_show_name: null,
+                spotify_episode_uri: null,
+                audiobook_title: null,
+                audiobook_uri: null,
+                audiobook_chapter_uri: null,
+                audiobook_chapter_title: null,
+                reason_start: 'clickrow',
+                reason_end: 'trackdone',
+                shuffle: true,
+                skipped: false,
+                offline: false,
+                offline_timestamp: 1704110400,
+                incognito_mode: false,
                 track_uri: 'spotify:track:123',
                 track_name: 'Song',
                 artist_name: 'Artist',
                 album_name: 'Album',
-                ts: '2024-01-01T12:00:00Z',
-                ms_played: 180000,
-                platform: 'Platform',
+            })
+        })
+
+        it('types JSON numbers as DOUBLE, like the legacy pipeline', async () => {
+            await stage(provider, history([STREAM]))
+
+            expect(await columns()).toEqual(
+                expect.arrayContaining([
+                    { column_name: 'ms_played', column_type: 'DOUBLE' },
+                    { column_name: 'offline_timestamp', column_type: 'DOUBLE' },
+                    { column_name: 'skipped', column_type: 'BOOLEAN' },
+                    { column_name: 'track_uri', column_type: 'VARCHAR' },
+                ])
+            )
+        })
+
+        it('keeps the keys of pre-2023 exports', async () => {
+            const { ip_addr, ...rest } = STREAM
+            const [row] = await stage(
+                provider,
+                history([
+                    {
+                        ...rest,
+                        username: 'listener',
+                        ip_addr_decrypted: ip_addr,
+                        user_agent_decrypted: 'unknown',
+                    },
+                ])
+            )
+
+            expect(row).toMatchObject({
+                username: 'listener',
+                ip_addr_decrypted: '192.0.2.1',
+                user_agent_decrypted: 'unknown',
+            })
+            expect(row).not.toHaveProperty('ip_addr')
+        })
+
+        it.each([
+            ['without a track URI (podcast)', { spotify_track_uri: null }],
+            ['without a track name', { master_metadata_track_name: null }],
+            [
+                'without an artist name',
+                { master_metadata_album_artist_name: null },
+            ],
+            [
+                'without an album name',
+                { master_metadata_album_album_name: null },
+            ],
+            ['without a timestamp', { ts: null }],
+            ['without a duration', { ms_played: null }],
+            ['shorter than 30 seconds', { ms_played: 29999 }],
+        ])('drops streams %s', async (_case, override) => {
+            const rows = await stage(
+                provider,
+                history([{ ...STREAM, ...override }])
+            )
+            expect(rows).toEqual([])
+        })
+
+        it('keeps streams of exactly 30 seconds', async () => {
+            const rows = await stage(
+                provider,
+                history([{ ...STREAM, ms_played: 30000 }])
+            )
+            expect(rows).toHaveLength(1)
+        })
+
+        it('drops keys outside the known Spotify ones', async () => {
+            await stage(provider, history([{ ...STREAM, unknown_key: 'x' }]))
+
+            expect(await columns()).not.toContainEqual(
+                expect.objectContaining({ column_name: 'unknown_key' })
+            )
+        })
+
+        it('leaves out the columns of keys no record of the file has', async () => {
+            await stage(provider, history([STREAM]))
+
+            const names = (await columns()).map(({ column_name }) =>
+                String(column_name)
+            )
+            expect(
+                names.filter((name) =>
+                    [
+                        'username',
+                        'ip_addr_decrypted',
+                        'user_agent_decrypted',
+                    ].includes(name)
+                )
+            ).toEqual([])
+        })
+
+        it('reads a key missing from some records only as NULL', async () => {
+            const withoutReasonEnd: Record<string, unknown> = { ...STREAM }
+            delete withoutReasonEnd.reason_end
+            const rows = await stage(
+                provider,
+                history([STREAM, withoutReasonEnd])
+            )
+
+            expect(rows.map((row) => row.reason_end)).toEqual([
+                'trackdone',
+                null,
+            ])
+        })
+
+        it('rejects a file that is not a JSON array', async () => {
+            await expect(
+                stage(provider, history({ not: 'an array' }))
+            ).rejects.toThrow('Expected JSON array of streaming records')
+        })
+
+        it.each([
+            ['an empty file', ''],
+            ['a blank file', ' \n\t\r '],
+            ['a null record', '[null]'],
+            ['a null record among others', JSON.stringify([STREAM, null])],
+        ])('rejects %s, as the legacy pipeline did', async (_case, content) => {
+            await expect(
+                stage(
+                    provider,
+                    new File([content], 'Streaming_History_Audio_2024.json')
+                )
+            ).rejects.toThrow('Expected JSON array of streaming records')
+        })
+
+        it.each([
+            ['a number element', JSON.stringify([STREAM, 1])],
+            ['a string element', JSON.stringify([STREAM, 'x'])],
+            ['an array element', JSON.stringify([STREAM, []])],
+            [
+                'a duplicate key',
+                JSON.stringify([STREAM]).replace('{', '{"ts":"2024-01-01",'),
+            ],
+        ])('rejects %s (accepted gap)', async (_case, content) => {
+            // The legacy pipeline dropped the element or kept the last value.
+            await expect(
+                stage(
+                    provider,
+                    new File([content], 'Streaming_History_Audio_2024.json')
+                )
+            ).rejects.toThrow('Expected JSON array of streaming records')
+        })
+
+        it('accepts an empty array', async () => {
+            expect(await stage(provider, history([]))).toEqual([])
+        })
+
+        it.each([
+            ['a text ms_played', { ms_played: '40000' }],
+            ['a numeric ts', { ts: 1704110400 }],
+            ['a numeric track URI', { spotify_track_uri: 5 }],
+            ['a boolean track name', { master_metadata_track_name: true }],
+            [
+                'an object artist name',
+                { master_metadata_album_artist_name: {} },
+            ],
+            ['an array album name', { master_metadata_album_album_name: [] }],
+        ])(
+            'drops streams with %s, as the legacy validation did',
+            async (_case, override) => {
+                expect(
+                    await stage(provider, history([{ ...STREAM, ...override }]))
+                ).toEqual([])
             }
+        )
 
-            expect(result).toHaveLength(1)
-            expect(result[0]).toEqual(expected)
+        it.each([
+            ['true', true, 1],
+            ['a non-zero number', 2, 2],
+            ['zero', 0, 0],
+            ['a numeric text', ' 12 ', 12],
+            ['a blank text', ' ', 0],
+            ['a non-numeric text', 'yes', NaN],
+            ['an object', {}, NaN],
+            // Accepted gap: JS Number([]) is 0.
+            ['an array', [], NaN],
+        ])(
+            'converts %s in a flag or offline_timestamp as JS Number() did',
+            async (_case, value, number) => {
+                const [row] = await stage(
+                    provider,
+                    history([
+                        { ...STREAM, shuffle: value, offline_timestamp: value },
+                    ])
+                )
+
+                expect(row.offline_timestamp).toBe(number)
+                expect(row.shuffle).toBe(number !== 0 && !Number.isNaN(number))
+            }
+        )
+
+        it('writes an object in a text key as JSON (accepted gap)', async () => {
+            // The legacy Arrow builder wrote String(value): [object Object].
+            const [row] = await stage(
+                provider,
+                history([{ ...STREAM, reason_end: { a: 1 } }])
+            )
+            expect(row.reason_end).toBe('{"a":1}')
         })
 
-        it('should return empty array for file with no valid records', async () => {
-            const invalidData = [
-                {
-                    spotify_track_uri: null, // Invalid - podcast
-                    master_metadata_track_name: 'Podcast Episode',
-                    ts: '2024-01-01T13:00:00Z',
-                    ms_played: 3600000,
-                    platform: 'Platform',
-                },
-                {
-                    spotify_track_uri: 'spotify:track:456',
-                    master_metadata_track_name: 'Short Song',
-                    master_metadata_album_artist_name: 'Artist',
-                    ts: '2024-01-01T14:00:00Z',
-                    ms_played: 15000, // Too short (< 30s)
-                    platform: 'Platform',
-                },
-            ]
-
-            const file = mockFile(
-                JSON.stringify(invalidData),
-                'Streaming_History_Audio_2024.json',
-                { type: 'application/json' }
-            )
-
-            const result = await provider.processFile(file)
-            expect(result).toHaveLength(0)
-        })
-
-        it('should preserve extra columns', async () => {
-            const jsonData = [
-                {
-                    spotify_track_uri: 'spotify:track:123',
-                    master_metadata_track_name: 'Song',
-                    master_metadata_album_artist_name: 'Artist',
-                    master_metadata_album_album_name: 'Album',
-                    ts: '2024-01-01T12:00:00Z',
-                    ms_played: 180000,
-                    platform: 'Platform',
-                    extra_column: 'should be preserved',
-                },
-            ]
-
-            const file = mockFile(
-                JSON.stringify(jsonData),
-                'Streaming_History_Audio_2024.json',
-                { type: 'application/json' }
-            )
-
-            const result = await provider.processFile(file)
-
-            expect(result).toHaveLength(1)
-            expect(result[0]).toHaveProperty(
-                'extra_column',
-                'should be preserved'
-            )
+        it('rejects a file that is not JSON', async () => {
+            await expect(
+                stage(
+                    provider,
+                    new File(
+                        ['invalid json'],
+                        'Streaming_History_Audio_2024.json'
+                    )
+                )
+            ).rejects.toThrow('Expected JSON array of streaming records')
         })
     })
 })
